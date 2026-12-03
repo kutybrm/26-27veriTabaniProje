@@ -35,6 +35,9 @@ create table kullanici
 alter table kullanici
     owner to postgres;
 
+create index idx_kullanici_eposta
+    on kullanici (eposta);
+
 create table odatipi
 (
     tipid       serial
