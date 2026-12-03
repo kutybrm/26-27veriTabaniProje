@@ -149,6 +149,9 @@ create table rezervasyon
 alter table rezervasyon
     owner to postgres;
 
+create index idx_rezervasyon_tarihleri
+    on rezervasyon (giristarihi, cikistarihi);
+
 create table rezervasyonmisafir
 (
     rezervasyonmisafirid serial
