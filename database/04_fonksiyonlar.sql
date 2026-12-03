@@ -66,3 +66,25 @@ end;
 $$;
 
 alter function sp_konaklama_tutar_hesapla(integer) owner to postgres;
+
+create function sp_aylik_rapor(p_yil integer, p_ay integer)
+    returns table (raporyili integer, raporayi integer, toplamrezervasyonsayisi bigint, ayliktoplamgelir numeric)
+    language plpgsql
+as
+$$
+begin
+    return query
+    select p_yil as raporyili,
+           p_ay as raporayi,
+           (select count(*)
+            from rezervasyon
+            where extract(year from giristarihi) = p_yil
+              and extract(month from giristarihi) = p_ay) as toplamrezervasyonsayisi,
+           coalesce((select sum(tutar)
+                     from odeme
+                     where extract(year from islemtarihi) = p_yil
+                       and extract(month from islemtarihi) = p_ay), 0.00) as ayliktoplamgelir;
+end;
+$$;
+
+alter function sp_aylik_rapor(integer, integer) owner to postgres;
