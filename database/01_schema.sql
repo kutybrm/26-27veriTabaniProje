@@ -1,4 +1,4 @@
-create type kullanicirol as enum ('Misafir', 'Resepsiyon', 'Yonetici');
+create type kullanicirol as enum ('Misafir', 'Resepsiyon', 'Yonetici', 'Personel', 'Temizlik', 'Muhasebe');
 
 alter type kullanicirol owner to postgres;
 
