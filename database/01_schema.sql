@@ -70,6 +70,9 @@ create table oda
 alter table oda
     owner to postgres;
 
+create index idx_oda_numarasi
+    on oda (odanumarasi);
+
 create table sezonfiyati
 (
     sezonfiyatiid   serial
