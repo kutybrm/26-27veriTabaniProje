@@ -543,35 +543,30 @@ $$;
 
 alter function sp_aylik_rapor(integer, integer) owner to postgres;
 
-create procedure sp_checkout_yap(IN p_konaklama_id integer, IN p_odeme_yontemi odemeyontemi)
+create procedure sp_checkout_yap(in p_konaklama_id integer, in p_odeme_yontemi odemeyontemi)
     language plpgsql
 as
 $$
-DECLARE
-v_toplam_tutar NUMERIC(10, 2);
-BEGIN
-SELECT sp_konaklama_tutar_hesapla(p_konaklama_id) INTO v_toplam_tutar;
+declare
+    v_toplam_tutar numeric(10, 2);
+begin
+    select sp_konaklama_tutar_hesapla(p_konaklama_id) into v_toplam_tutar;
 
-UPDATE Konaklama
-SET Durum = 'CikisYapildi',
-    GercekCikisTarihi = CURRENT_TIMESTAMP
-WHERE KonaklamaID = p_konaklama_id AND Durum = 'Aktif';
+    update konaklama
+    set durum = 'CikisYapildi',
+        gercekcikistarihi = current_timestamp
+    where konaklamaid = p_konaklama_id and durum = 'Aktif';
 
-IF NOT FOUND THEN
-        RAISE EXCEPTION 'Aktif bir konaklama bulunamadı veya zaten çıkış yapılmış!';
-END IF;
+    if not found then
+        raise exception 'Aktif bir konaklama bulunamadı veya zaten çıkış yapılmış!';
+    end if;
 
-INSERT INTO Odeme (KonaklamaID, Tutar, Yontem)
-VALUES (p_konaklama_id, v_toplam_tutar, p_odeme_yontemi);
-
-COMMIT;
-
-EXCEPTION
-    WHEN OTHERS THEN
-        ROLLBACK;
-        RAISE EXCEPTION 'Check out işlemi sırasında hata oluştu bundan ötürü sistem eski haline döndürüldü. Hata: %', SQLERRM;
-END;
+    insert into odeme (konaklamaid, tutar, yontem)
+    values (p_konaklama_id, v_toplam_tutar, p_odeme_yontemi);
+exception
+    when others then
+        raise exception 'Check out işlemi sırasında hata oluştu bundan ötürü sistem eski haline döndürüldü. Hata: %', sqlerrm;
+end;
 $$;
 
 alter procedure sp_checkout_yap(integer, odemeyontemi) owner to postgres;
-
