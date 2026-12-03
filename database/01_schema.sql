@@ -212,7 +212,8 @@ create table hizmet
     ad         varchar(100)   not null,
     birimfiyat numeric(10, 2) not null
         constraint hizmet_birimfiyat_check
-            check (birimfiyat >= (0)::numeric)
+            check (birimfiyat >= (0)::numeric),
+    aciklama   text
 );
 
 alter table hizmet
