@@ -278,9 +278,3 @@ create table islemlog
 
 alter table islemlog
     owner to postgres;
-
---tüm tabloları şema olarak triggerlardan ayırdık. 
---viewlar yapulacak. (en az 2)
---stored procedure yapılacak. (en az 3)
---transaction yazılacak.
---raporlama yapılacak örnek veri girilecek
