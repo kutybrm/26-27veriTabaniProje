@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Misafir paneli</title>
+    <link rel="stylesheet" href="/otel.css">
+    <link rel="stylesheet" href="/misafir.css">
+    <script src="/misafir.js" defer></script>
+</head>
+<body>
+<main id="hesap" class="giris-sayfasi">
+    <section class="giris-karti" aria-labelledby="girisBaslik">
+        <h1 id="girisBaslik">Misafir paneli</h1>
+        <a class="ana-baglanti" href="/">Ana menü</a>
+        <p id="girisMesaj" role="status" aria-live="polite"></p>
+        <form id="giris">
+            <label>E-posta <input name="eposta" type="email" required autocomplete="username"></label>
+            <label>Şifre <input name="sifre" type="password" required autocomplete="current-password"></label>
+            <button class="birincil">Giriş yap</button>
+        </form>
+        <details class="kayit-ayrinti">
+            <summary>Yeni misafir hesabı oluştur</summary>
+            <form id="kayit" class="alan-formu">
+                <label>Ad <input name="ad" maxlength="100" required></label>
+                <label>Soyad <input name="soyad" maxlength="100" required></label>
+                <label>E-posta <input name="eposta" type="email" maxlength="255" required></label>
+                <label>Şifre <input name="sifre" type="password" minlength="8" required autocomplete="new-password"></label>
+                <label>Telefon <input name="telefon" type="tel" maxlength="20" required></label>
+                <label>TC kimlik numarası <input name="tcNo" inputmode="numeric" pattern="[0-9]{11}" aria-describedby="kimlikIpucu"></label>
+                <label>Pasaport numarası <input name="pasaportNo" maxlength="50" aria-describedby="kimlikIpucu"></label>
+                <p id="kimlikIpucu" class="ikincil-metin">TC kimlik numarası veya pasaport numarası gir.</p>
+                <label>Doğum tarihi <input name="dogumTarihi" type="date" required></label>
+                <button class="birincil">Hesap oluştur</button>
+            </form>
+        </details>
+    </section>
+</main>
+<div id="panel" class="uygulama" hidden>
+    <aside class="yan-menu">
+        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Misafir paneli</a>
+        <nav id="misafirBolumler" aria-label="Misafir bölümleri">
+            <button type="button" data-bolum="odaBolumu" aria-current="page">Oda ara</button>
+            <button type="button" data-bolum="rezervasyonBolumu">Rezervasyonlarım</button>
+            <button type="button" data-bolum="gecmisBolumu">Konaklama geçmişim</button>
+        </nav>
+        <button id="cikis" type="button" class="cikis">Çıkış yap</button>
+    </aside>
+    <main class="icerik">
+        <p id="mesaj" role="status" aria-live="polite"></p>
+        <section id="odaBolumu" aria-labelledby="odaBaslik">
+            <header class="bolum-basligi"><h1 id="odaBaslik">Boş oda ara</h1></header>
+            <form id="arama" class="arama-formu">
+                <label>Giriş <input name="giris" type="date" required></label>
+                <label>Çıkış <input name="cikis" type="date" required></label>
+                <label>Oda tipi <select name="tipId" required></select></label>
+                <label>Kişi sayısı <input name="kisiSayisi" type="number" min="1" value="1" required></label>
+                <button class="birincil">Odaları göster</button>
+            </form>
+            <ul id="odalar" class="is-listesi" aria-live="polite"></ul>
+        </section>
+        <section id="rezervasyonBolumu" hidden aria-labelledby="rezervasyonBaslik">
+            <header class="bolum-basligi"><h1 id="rezervasyonBaslik">Rezervasyonlarım</h1></header>
+            <ul id="rezervasyonlar" class="is-listesi"></ul>
+        </section>
+        <section id="gecmisBolumu" hidden aria-labelledby="gecmisBaslik">
+            <header class="bolum-basligi"><h1 id="gecmisBaslik">Konaklama geçmişim</h1></header>
+            <ul id="gecmis" class="is-listesi"></ul>
+        </section>
+    </main>
+</div>
+</body>
+</html>

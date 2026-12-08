@@ -1,0 +1,127 @@
+:root {
+    color-scheme: light;
+    --zemin: #f7f5ef;
+    --beyaz: #fffcf6;
+    --murekkep: #20302e;
+    --soluk: #4a5e58;
+    --petrol: #124c49;
+    --petrol-aktif: #23605b;
+    --cizgi: #c9d0c6;
+    --grup: #eaeae1;
+    font-family: system-ui, sans-serif;
+    color: var(--murekkep);
+    background: var(--zemin);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, p, dl, dd, ul { margin: 0; }
+h1 {
+    font: 600 clamp(2rem, 4vw, 2.65rem)/1.15 Georgia, serif;
+    letter-spacing: -.025em;
+}
+h2 { font-size: 1.175rem; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .66; }
+:focus-visible { outline: 3px solid #aa6b21; outline-offset: 3px; }
+
+input, select {
+    min-block-size: 2.5rem;
+    border: 1px solid #84928a;
+    border-radius: .25rem;
+    background: var(--beyaz);
+    color: var(--murekkep);
+    padding: .45rem .65rem;
+    min-inline-size: 0;
+}
+label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+.birincil, .ikincil {
+    min-block-size: 2.5rem;
+    padding: .4rem .85rem;
+    border: 1px solid var(--petrol);
+    border-radius: .25rem;
+    font-weight: 650;
+}
+.birincil { color: #fff; background: var(--petrol); }
+.birincil:hover { background: var(--petrol-aktif); }
+.ikincil { color: var(--petrol); background: transparent; }
+.ikincil:hover { background: var(--grup); }
+
+.giris-sayfasi { min-block-size: 100dvh; display: grid; place-items: center; padding: 1.25rem; }
+.giris-karti { inline-size: min(100%, 25rem); padding: 2rem; border: 1px solid var(--cizgi); }
+#giris { display: grid; gap: 1rem; margin-block-start: 1.5rem; }
+.uygulama { min-block-size: 100dvh; display: grid; grid-template-columns: 12.75rem minmax(0, 1fr); }
+.yan-menu {
+    background: var(--petrol);
+    color: #f9f7ef;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+    padding: 1.7rem .55rem 1.2rem;
+}
+.marka { padding-inline: .75rem; font-size: 1.05rem; font-weight: 700; }
+.yan-menu nav { display: grid; gap: .15rem; }
+.yan-menu button, .yan-menu a {
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    background: transparent;
+    color: inherit;
+    padding: .6rem .65rem;
+    text-align: start;
+    min-block-size: 2.65rem;
+    font-size: .92rem;
+    text-decoration: none;
+}
+.yan-menu a:hover, .yan-menu button:hover, .yan-menu button[aria-current] { background: var(--petrol-aktif); }
+.yan-menu button[aria-current] { border-inline-start-color: #e4e4d6; font-weight: 650; }
+.yan-menu .cikis { margin-block-start: auto; color: #e1eee8; }
+.icerik { min-inline-size: 0; padding: clamp(1.25rem, 4vw, 3.5rem); }
+.icerik > section { max-inline-size: 75rem; }
+#mesaj:not(:empty), #girisMesaj:not(:empty) {
+    margin-block: .4rem 1rem;
+    border-inline-start: 3px solid var(--petrol);
+    padding: .4rem .65rem;
+    color: var(--murekkep);
+    background: var(--grup);
+}
+.bolum-basligi {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-block-end: 1.35rem;
+}
+.metin-dugme {
+    border: 0;
+    background: transparent;
+    color: var(--petrol);
+    text-decoration: underline;
+    text-underline-offset: .16em;
+    padding: .3rem .1rem;
+}
+@media (max-width: 720px) {
+    .uygulama { grid-template-columns: 1fr; align-content: start; }
+    .yan-menu { gap: .55rem; padding: .6rem .7rem; }
+    .yan-menu nav { grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); }
+    .yan-menu button, .yan-menu a { min-block-size: 2.25rem; font-size: .82rem; }
+    .yan-menu .cikis { align-self: end; }
+    .icerik { padding: 1.1rem; }
+}
+
+.ana-menu { inline-size: min(100%, 34rem); }
+.ana-menu nav { display: grid; margin-block-start: 1.5rem; }
+.ana-menu a {
+    display: grid;
+    gap: .2rem;
+    padding: .8rem .45rem;
+    border-block-start: 1px solid var(--cizgi);
+    color: var(--petrol);
+    text-decoration: none;
+}
+.ana-menu a:hover { background: var(--grup); }
+.ana-menu span { color: var(--soluk); font-size: .9rem; }
+.giris-karti .ana-baglanti { margin-block-start: 1.1rem; display: inline-block; color: var(--petrol); }
+.yan-menu .ana-baglanti { color: inherit; text-underline-offset: .2em; }

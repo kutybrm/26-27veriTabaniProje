@@ -1,0 +1,65 @@
+.ikincil-metin { color: var(--soluk); font-size: .89rem; }
+#tarih { margin-block-start: .45rem; }
+.alt-bolum { margin-block-start: 2rem; }
+.hareket-izgarasi {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 3vw, 2rem);
+}
+.hareket-izgarasi h2, .hareket-izgarasi h3, #aktifBaslik {
+    margin: 0;
+    padding-block-end: .65rem;
+    border-block-end: 2px solid var(--petrol);
+    font-size: 1.05rem;
+}
+.is-listesi { padding: 0; list-style: none; }
+.is-listesi li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    flex-wrap: wrap;
+    min-block-size: 2.95rem;
+    border-block-end: 1px solid var(--cizgi);
+    padding: .55rem .2rem;
+    overflow-wrap: anywhere;
+}
+.is-listesi .liste-bos { color: var(--soluk); }
+.satir-bilgi { min-inline-size: 0; display: grid; gap: .18rem; }
+.satir-baslik { font-weight: 660; }
+.satir-baslik, .tutar { font-variant-numeric: tabular-nums; }
+.satir-eylem { align-self: center; }
+.eksik-oda { color: #865924; font-size: .86rem; }
+.hesap-paneli {
+    background: var(--beyaz);
+    border: 1px solid var(--cizgi);
+    padding: clamp(.9rem, 3vw, 1.5rem);
+}
+.hesap-paneli .bolum-basligi { align-items: center; }
+.tutar { font-weight: 700; color: var(--petrol); }
+.alan-formu { display: grid; gap: .65rem; margin-block-start: 1rem; }
+.alan-formu button { justify-self: start; max-inline-size: 100%; }
+.kayit-ayrinti { margin-block-start: 1.25rem; border-block-start: 1px solid var(--cizgi); padding-block-start: 1rem; }
+.kayit-ayrinti summary { color: var(--petrol); cursor: pointer; }
+.arama-formu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(8rem, 1fr)) minmax(8rem, 1fr) minmax(5rem, .55fr) auto;
+    align-items: end;
+    gap: .7rem;
+    padding-block-end: 1rem;
+    border-block-end: 2px solid var(--petrol);
+}
+#odalar { margin-block-start: .5rem; }
+@media (max-width: 1020px) {
+    .arama-formu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .arama-formu button { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 720px) {
+    .hareket-izgarasi { grid-template-columns: 1fr; }
+    .giris-karti { padding: 1.2rem; }
+}
+
+.tarih-formu { display: flex; flex-wrap: wrap; gap: .55rem; align-items: end; }
+#odaDurumListesi .metin-dugme { text-align: start; }
+.islem-formu { max-inline-size: 32rem; }
+.rezervasyon-ayrinti { flex-basis: 100%; }
