@@ -33,6 +33,7 @@ public class ResepsiyonController {
     }
 
     public record HizmetIstegi(int hizmetId, int adet) {}
+    public record CikisIstegi(String yontem) {}
 
     @GetMapping("/gunluk")
     public GunlukListe gunluk(@RequestParam(required = false) LocalDate tarih) {
@@ -83,4 +84,8 @@ public class ResepsiyonController {
         return service.hizmetEkle(id, istek.hizmetId(), istek.adet());
     }
 
+    @PostMapping("/konaklamalar/{id}/check-out")
+    public Hesap checkOut(@PathVariable int id, @RequestBody CikisIstegi istek) {
+        return service.checkOut(id, istek.yontem());
+    }
 }

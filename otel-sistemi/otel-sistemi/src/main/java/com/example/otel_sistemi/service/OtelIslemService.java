@@ -85,25 +85,6 @@ public class OtelIslemService {
         ), yil, ay);
     }
 
-    public void checkoutYap(Integer konaklamaId, String odemeYontemi) {
-        if (konaklamaId == null || konaklamaId <= 0) {
-            throw new IllegalArgumentException("Geçersiz konaklama ID değeri.");
-        }
-        if (odemeYontemi == null || odemeYontemi.trim().isEmpty()) {
-            throw new IllegalArgumentException("Ödeme yöntemi boş bırakılamaz.");
-        }
-
-        String yontemTemiz = odemeYontemi.trim();
-        if (!yontemTemiz.equals("Nakit") && !yontemTemiz.equals("KrediKarti") && !yontemTemiz.equals("Havale")) {
-            throw new IllegalArgumentException("Geçersiz ödeme yöntemi! Kabul edilenler: Nakit, KrediKarti, Havale");
-        }
-
-        // PostgreSQL özel enum türü olduğu için ?::odemeyontemi şeklinde cast ediyoruz
-        String sql = "CALL sp_checkout_yap(?, ?::odemeyontemi)";
-
-        jdbcTemplate.update(sql, konaklamaId, yontemTemiz);
-    }
-
     public List<com.example.otel_sistemi.dto.GunlukHareketlilikDto> getGunlukHareketlilik() {
         String sql = "SELECT misafir, telefonno, odanumarasi, islemturu, tarih FROM vw_gunluk_hareketlilik";
 

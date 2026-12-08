@@ -227,6 +227,35 @@ public class ResepsiyonService {
         return new Hesap(konaklamaId, durum, toplam, hizmetler, odemeler);
     }
 
+    @Transactional
+    public Hesap checkOut(int konaklamaId, String yontem) {
+        if (yontem == null || !List.of("Nakit", "KrediKarti", "Havale").contains(yontem)) {
+            throw new IllegalArgumentException("Geçerli bir ödeme yöntemi seçilmelidir.");
+        }
+        aktifKonaklamayiKilitle(konaklamaId);
+        Boolean odemeVar = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM public.odeme WHERE konaklamaid = ?)",
+                Boolean.class, konaklamaId);
+        if (Boolean.TRUE.equals(odemeVar)) {
+            throw cakisma("Konaklamada daha önce kaydedilmiş ödeme var.");
+        }
+        try {
+            jdbc.update("CALL public.sp_checkout_yap(?, CAST(? AS public.odemeyontemi))", konaklamaId, yontem);
+        } catch (DataAccessException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException sql
+                    && "P0001".equals(sql.getSQLState())) {
+                throw cakisma("Check-out tamamlanamadı. Konaklama ve ödeme geri alındı.");
+            }
+            throw ex;
+        }
+        jdbc.update("""
+                UPDATE public.rezervasyon r SET durum = 'Tamamlandi'
+                FROM public.konaklama k
+                WHERE r.rezervasyonid = k.rezervasyonid AND k.konaklamaid = ?
+                """, konaklamaId);
+        return hesap(konaklamaId);
+    }
+
     private String konaklamaDurumu(int konaklamaId, boolean kilitle) {
         String sql = "SELECT durum::text FROM public.konaklama WHERE konaklamaid = ?";
         return jdbc.queryForList(sql + (kilitle ? " FOR UPDATE" : ""),

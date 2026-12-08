@@ -2,6 +2,7 @@ package com.example.otel_sistemi.controller;
 
 import com.example.otel_sistemi.dto.BosOdaDto;
 import com.example.otel_sistemi.service.OtelIslemService;
+import com.example.otel_sistemi.service.ResepsiyonService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,8 +19,11 @@ public class OtelIslemController {
 
     private final OtelIslemService otelIslemService;
 
-    public OtelIslemController(OtelIslemService otelIslemService) {
+    private final ResepsiyonService resepsiyonService;
+
+    public OtelIslemController(OtelIslemService otelIslemService, ResepsiyonService resepsiyonService) {
         this.otelIslemService = otelIslemService;
+        this.resepsiyonService = resepsiyonService;
     }
 
     @GetMapping("/bos-odalar")
@@ -49,11 +53,11 @@ public class OtelIslemController {
 
     @PostMapping("/checkout")
     public ResponseEntity<Map<String, String>> checkout(@RequestBody com.example.otel_sistemi.dto.CheckoutRequestDto request) {
-        if (request == null) {
-            throw new IllegalArgumentException("İstek gövdesi boş olamaz.");
+        if (request == null || request.getKonaklamaId() == null || request.getKonaklamaId() <= 0) {
+            throw new IllegalArgumentException("Geçerli bir konaklama ID değeri girilmelidir.");
         }
 
-        otelIslemService.checkoutYap(request.getKonaklamaId(), request.getOdemeYontemi());
+        resepsiyonService.checkOut(request.getKonaklamaId(), request.getOdemeYontemi());
 
         return ResponseEntity.ok(Map.of(
                 "mesaj", "Check-out işlemi başarıyla tamamlandı. Ödeme kaydedildi ve oda temizliğe alındı."
