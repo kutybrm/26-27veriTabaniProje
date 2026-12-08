@@ -82,4 +82,21 @@ Set-Location .\otel-sistemi\otel-sistemi
 .\mvnw.cmd spring-boot:run
 ```
 
-Uygulama adresi [http://localhost:8080](http://localhost:8080). Misafir hesabı ana sayfadaki kayıt ekranından açılır.
+Uygulama adresi [http://localhost:8080](http://localhost:8080). Resepsiyon hesabı yönetici panelindeki **Personel** bölümünden, misafir hesabı ana sayfadaki kayıt ekranından açılır.
+
+## Postman
+
+1. **Import** ile [API koleksiyonunu](docs/postman/Otel_Yonetimi.postman_collection.json) ve [yerel ortam dosyasını](docs/postman/Otel_Yerel.postman_environment.json) içe aktarın.
+2. **Otel Yerel** ortamını seçip `yoneticiEposta`, `yoneticiSifre`, `resepsiyonEposta` ve `resepsiyonSifre` alanlarını doldurun. Uygulama farklı bir portta çalışıyorsa `baseUrl` değerini güncelleyin.
+3. Giriş ve sorgu testleri için önce **01 · Giriş ve yetki**, ardından **02 · Salt okunur kontroller** klasörünü çalıştırın.
+
+> Koleksiyonun tamamı rezervasyon, konaklama ve ödeme kaydı oluşturur. Tam testi ayrı bir demo veritabanında çalıştırın.
+
+## Proje Dosyaları
+
+- [Proje raporu (PDF)](docs/Otel_Proje_Raporu.pdf) · 3NF açıklaması ve indeksli/indekssiz sorgu karşılaştırması
+- [ER diyagramı (PDF)](docs/Otel_ER_Diyagrami.pdf) · Tablolar ve ilişkiler
+
+## ER Diyagramı
+
+![Otel veritabanı ER diyagramı](er_diyagrami.png)
