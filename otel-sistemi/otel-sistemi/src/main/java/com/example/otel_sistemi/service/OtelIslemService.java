@@ -1,5 +1,6 @@
 package com.example.otel_sistemi.service;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.example.otel_sistemi.dto.BosOdaDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -18,24 +19,35 @@ public class OtelIslemService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public List<BosOdaDto> getBosOdalar(LocalDate giris, LocalDate cikis, Integer tipId) {
         if (giris == null || cikis == null) {
             throw new IllegalArgumentException("Giriş ve çıkış tarihleri boş bırakılamaz.");
         }
+
         if (!cikis.isAfter(giris)) {
-            throw new IllegalArgumentException("Çıkış tarihi giriş tarihinden sonraki bir gün olmalıdır.");
+            throw new IllegalArgumentException("Çıkış tarihi giriş tarihinden sonra olmalıdır.");
         }
+
         if (tipId == null || tipId <= 0) {
             throw new IllegalArgumentException("Geçersiz oda tipi ID değeri.");
         }
 
-        String sql = "SELECT odanumarasi, kat, tipadi FROM sp_bos_odalari_getir(?, ?, ?)";
+        String sql = "CALL public.pr_bos_odalari_getir(?, ?, ?, 'bos_odalar'::refcursor)";
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> new BosOdaDto(
-                rs.getInt("odanumarasi"),
-                rs.getInt("kat"),
-                rs.getString("tipadi")
-        ), giris, cikis, tipId);
+        jdbcTemplate.queryForObject(
+                sql,
+                (rs, rowNum) -> rs.getString(1),
+                giris, cikis, tipId
+        );
+
+        return jdbcTemplate.query("FETCH ALL FROM bos_odalar", (rs, rowNum) ->
+                new BosOdaDto(
+                        rs.getInt("odanumarasi"),
+                        rs.getInt("kat"),
+                        rs.getString("tipadi")
+                )
+        );
     }
 
     public BigDecimal getKonaklamaTutari(Integer konaklamaId) {
