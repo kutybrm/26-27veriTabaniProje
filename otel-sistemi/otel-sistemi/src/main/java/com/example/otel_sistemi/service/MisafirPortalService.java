@@ -44,6 +44,7 @@ public class MisafirPortalService {
 
     public record Kayit(String eposta, String sifre, String ad, String soyad, String telefon,
                        String tcNo, String pasaportNo, LocalDate dogumTarihi) {}
+    public record YeniRezervasyon(Integer odaNumarasi, LocalDate giris, LocalDate cikis, Integer kisiSayisi) {}
     public record RezervasyonOzeti(int id, int odaNumarasi, LocalDate giris, LocalDate cikis,
                                   int kisiSayisi, String durum) {}
 
@@ -93,6 +94,41 @@ public class MisafirPortalService {
         return jdbc.query(REZERVASYONLAR + " AND r.rezervasyonid = ?",
                 REZERVASYON_MAPPER, kullaniciId, rezervasyonId).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rezervasyon bulunamadı."));
+    }
+
+    @Transactional
+    public RezervasyonOzeti rezervasyonOlustur(int kullaniciId, YeniRezervasyon istek) {
+        if (istek.odaNumarasi() == null || istek.kisiSayisi() == null || istek.kisiSayisi() < 1
+                || istek.giris() == null || istek.cikis() == null
+                || istek.giris().isBefore(LocalDate.now()) || !istek.cikis().isAfter(istek.giris())) {
+            throw new IllegalArgumentException("Oda, kişi sayısı ve geçerli giriş/çıkış tarihleri girilmelidir.");
+        }
+        List<Integer> ids;
+        try {
+            ids = jdbc.queryForList("""
+                    INSERT INTO public.rezervasyon
+                        (misafirid, odaid, giristarihi, cikistarihi, kisisayisi, durum)
+                    SELECT m.misafirid, o.odaid, ?, ?, ?, 'Beklemede'
+                    FROM public.misafir m
+                    JOIN public.oda o ON o.odanumarasi = ?
+                    JOIN public.odatipi t ON t.tipid = o.tipid
+                    WHERE m.kullaniciid = ? AND o.durum <> 'Bakimda' AND t.kapasite >= ?
+                    RETURNING rezervasyonid
+                    """, Integer.class, istek.giris(), istek.cikis(), istek.kisiSayisi(),
+                    istek.odaNumarasi(), kullaniciId, istek.kisiSayisi());
+        } catch (DataAccessException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException sql
+                    && ("23P01".equals(sql.getSQLState())
+                        || ("P0001".equals(sql.getSQLState())
+                            && sql.getMessage().contains("Bu oda belirtilen tarihlerde dolu")))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Oda bu tarihlerde dolu.");
+            }
+            throw ex;
+        }
+        if (ids.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Misafir profili veya uygun oda bulunamadı.");
+        }
+        return rezervasyon(kullaniciId, ids.getFirst());
     }
 
     private String zorunlu(String deger, int uzunluk, String alan) {

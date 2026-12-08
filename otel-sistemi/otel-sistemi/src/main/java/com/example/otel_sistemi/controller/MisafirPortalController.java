@@ -5,6 +5,7 @@ import java.util.List;
 import com.example.otel_sistemi.service.MisafirPortalService;
 import com.example.otel_sistemi.service.MisafirPortalService.Kayit;
 import com.example.otel_sistemi.service.MisafirPortalService.RezervasyonOzeti;
+import com.example.otel_sistemi.service.MisafirPortalService.YeniRezervasyon;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -39,5 +40,11 @@ public class MisafirPortalController {
     @GetMapping("/rezervasyonlar/{id}")
     public RezervasyonOzeti rezervasyon(@AuthenticationPrincipal Jwt jwt, @PathVariable int id) {
         return service.rezervasyon(Integer.parseInt(jwt.getSubject()), id);
+    }
+
+    @PostMapping("/rezervasyonlar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RezervasyonOzeti olustur(@AuthenticationPrincipal Jwt jwt, @RequestBody YeniRezervasyon istek) {
+        return service.rezervasyonOlustur(Integer.parseInt(jwt.getSubject()), istek);
     }
 }
