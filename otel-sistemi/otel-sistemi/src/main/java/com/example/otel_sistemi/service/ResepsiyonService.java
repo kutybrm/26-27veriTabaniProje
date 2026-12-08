@@ -27,6 +27,11 @@ public class ResepsiyonService {
     public record GunlukListe(LocalDate tarih, LocalDate bugun, List<Hareket> girisler, List<Hareket> cikislar) {}
     public record MisafirSecenegi(int id, String adSoyad) {}
     public record RezervasyonIstegi(Integer misafirId, Integer odaNumarasi, LocalDate giris, LocalDate cikis, Integer kisiSayisi) {}
+    public record Hizmet(int id, String ad, BigDecimal birimFiyat) {}
+    public record EklenenHizmet(int id, String ad, int adet, BigDecimal birimFiyat) {}
+    public record Odeme(int id, BigDecimal tutar, String yontem, LocalDateTime tarih) {}
+    public record Hesap(int konaklamaId, String durum, BigDecimal toplam,
+                        List<EklenenHizmet> hizmetler, List<Odeme> odemeler) {}
     private record GirisAdayi(String durum, String odaDurumu, boolean bugun, boolean odaDolu) {}
 
     public GunlukListe gunlukListe(LocalDate tarih) {
@@ -177,6 +182,62 @@ public class ResepsiyonService {
                 Integer.class, kullaniciId).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Bu kullanıcı için personel kaydı bulunamadı."));
+    }
+
+    public List<Hizmet> hizmetler() {
+        return jdbc.query("SELECT hizmetid, ad, birimfiyat FROM public.hizmet ORDER BY ad, hizmetid",
+                (rs, row) -> new Hizmet(rs.getInt("hizmetid"), rs.getString("ad"),
+                        rs.getBigDecimal("birimfiyat")));
+    }
+
+    @Transactional
+    public Hesap hizmetEkle(int konaklamaId, int hizmetId, int adet) {
+        if (hizmetId < 1 || adet < 1) {
+            throw new IllegalArgumentException("Hizmet ve pozitif adet girilmelidir.");
+        }
+        aktifKonaklamayiKilitle(konaklamaId);
+        int satir = jdbc.update("""
+                INSERT INTO public.konaklamahizmeti (konaklamaid, hizmetid, adet, birimfiyat)
+                SELECT ?, hizmetid, ?, birimfiyat FROM public.hizmet WHERE hizmetid = ?
+                """, konaklamaId, adet, hizmetId);
+        if (satir == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ek hizmet bulunamadı.");
+        }
+        return hesap(konaklamaId);
+    }
+
+    @Transactional(readOnly = true)
+    public Hesap hesap(int konaklamaId) {
+        String durum = konaklamaDurumu(konaklamaId, false);
+        List<EklenenHizmet> hizmetler = jdbc.query("""
+                SELECT kh.konaklamahizmetiid, h.ad, kh.adet, kh.birimfiyat
+                FROM public.konaklamahizmeti kh JOIN public.hizmet h USING (hizmetid)
+                WHERE kh.konaklamaid = ? ORDER BY kh.konaklamahizmetiid
+                """, (rs, row) -> new EklenenHizmet(rs.getInt("konaklamahizmetiid"),
+                rs.getString("ad"), rs.getInt("adet"), rs.getBigDecimal("birimfiyat")), konaklamaId);
+        List<Odeme> odemeler = jdbc.query("""
+                SELECT odemeid, tutar, yontem::text, islemtarihi
+                FROM public.odeme WHERE konaklamaid = ? ORDER BY odemeid
+                """, (rs, row) -> new Odeme(rs.getInt("odemeid"), rs.getBigDecimal("tutar"),
+                rs.getString("yontem"), rs.getObject("islemtarihi", LocalDateTime.class)), konaklamaId);
+        BigDecimal toplam = "CikisYapildi".equals(durum) && !odemeler.isEmpty()
+                ? odemeler.stream().map(Odeme::tutar).reduce(BigDecimal.ZERO, BigDecimal::add)
+                : jdbc.queryForObject("CALL public.pr_konaklama_tutar_hesapla(?, NULL)",
+                        (rs, row) -> rs.getBigDecimal("p_toplam_tutar"), konaklamaId);
+        return new Hesap(konaklamaId, durum, toplam, hizmetler, odemeler);
+    }
+
+    private String konaklamaDurumu(int konaklamaId, boolean kilitle) {
+        String sql = "SELECT durum::text FROM public.konaklama WHERE konaklamaid = ?";
+        return jdbc.queryForList(sql + (kilitle ? " FOR UPDATE" : ""),
+                String.class, konaklamaId).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Konaklama bulunamadı."));
+    }
+
+    private void aktifKonaklamayiKilitle(int konaklamaId) {
+        if (!"Aktif".equals(konaklamaDurumu(konaklamaId, true))) {
+            throw cakisma("İşlem yalnızca aktif konaklamaya yapılabilir.");
+        }
     }
 
     private ResponseStatusException cakisma(String mesaj) {

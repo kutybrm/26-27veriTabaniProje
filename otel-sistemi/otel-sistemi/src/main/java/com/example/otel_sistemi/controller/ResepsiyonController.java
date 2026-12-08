@@ -7,6 +7,8 @@ import java.util.Map;
 import com.example.otel_sistemi.service.ResepsiyonService;
 import com.example.otel_sistemi.service.ResepsiyonService.GunlukListe;
 import com.example.otel_sistemi.service.ResepsiyonService.Hareket;
+import com.example.otel_sistemi.service.ResepsiyonService.Hesap;
+import com.example.otel_sistemi.service.ResepsiyonService.Hizmet;
 import com.example.otel_sistemi.service.ResepsiyonService.MisafirSecenegi;
 import com.example.otel_sistemi.service.ResepsiyonService.RezervasyonIstegi;
 import org.springframework.http.HttpStatus;
@@ -29,6 +31,8 @@ public class ResepsiyonController {
     public ResepsiyonController(ResepsiyonService service) {
         this.service = service;
     }
+
+    public record HizmetIstegi(int hizmetId, int adet) {}
 
     @GetMapping("/gunluk")
     public GunlukListe gunluk(@RequestParam(required = false) LocalDate tarih) {
@@ -61,6 +65,22 @@ public class ResepsiyonController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void temizlikTamamla(@PathVariable int odaNumarasi, @AuthenticationPrincipal Jwt jwt) {
         service.temizlikTamamla(odaNumarasi, Integer.parseInt(jwt.getSubject()));
+    }
+
+    @GetMapping("/hizmetler")
+    public List<Hizmet> hizmetler() {
+        return service.hizmetler();
+    }
+
+    @GetMapping("/konaklamalar/{id}/hesap")
+    public Hesap hesap(@PathVariable int id) {
+        return service.hesap(id);
+    }
+
+    @PostMapping("/konaklamalar/{id}/hizmetler")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Hesap hizmetEkle(@PathVariable int id, @RequestBody HizmetIstegi istek) {
+        return service.hizmetEkle(id, istek.hizmetId(), istek.adet());
     }
 
 }
