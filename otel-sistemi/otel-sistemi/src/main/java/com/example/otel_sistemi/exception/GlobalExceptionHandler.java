@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -97,10 +98,19 @@ public class GlobalExceptionHandler {
                 LocalDateTime.now(),
                 HttpStatus.CONFLICT.value(),
                 "Veri Bütünlüğü / Kısıt Hatası",
-                kokMesaj,
+                kokMesaj != null && kokMesaj.contains("sezonfiyati_tip_tarih_cakisma")
+                        ? "Bu oda tipi için seçilen tarihlerde zaten sezon fiyatı var."
+                        : kokMesaj,
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(hata);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<HataYaniti> handleResponseStatus(ResponseStatusException ex, HttpServletRequest request) {
+        HataYaniti hata = new HataYaniti(LocalDateTime.now(), ex.getStatusCode().value(),
+                "İstek Hatası", ex.getReason(), request.getRequestURI());
+        return ResponseEntity.status(ex.getStatusCode()).body(hata);
     }
 
     @ExceptionHandler(Exception.class)
