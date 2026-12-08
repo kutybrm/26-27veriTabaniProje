@@ -208,6 +208,31 @@ BEGIN
 END;
 $procedure$
 ;
+CREATE OR REPLACE PROCEDURE public.pr_bos_odalari_getir(IN p_giris date, IN p_cikis date, IN p_tip_id integer, INOUT p_sonuc refcursor)
+ LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+    IF p_giris IS NULL OR p_cikis IS NULL OR p_cikis <= p_giris THEN
+        RAISE EXCEPTION 'Çıkış tarihi giriş tarihinden sonra olmalıdır.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_tip_id IS NULL OR NOT EXISTS (
+        SELECT 1 FROM odatipi WHERE tipid = p_tip_id
+    ) THEN
+        RAISE EXCEPTION 'Geçerli bir oda tipi seçilmelidir.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    OPEN p_sonuc FOR
+        SELECT uygun.odanumarasi, uygun.kat, uygun.tipadi
+        FROM sp_bos_odalari_getir(p_giris, p_cikis, p_tip_id) AS uygun
+        JOIN oda AS o ON o.odanumarasi = uygun.odanumarasi
+        WHERE o.durum <> 'Bakimda'
+        ORDER BY uygun.odanumarasi;
+END;
+$procedure$
+;
 CREATE OR REPLACE PROCEDURE public.pr_konaklama_tutar_hesapla(IN p_konaklama_id integer, OUT p_toplam_tutar numeric)
  LANGUAGE plpgsql
 AS $procedure$
