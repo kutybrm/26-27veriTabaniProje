@@ -81,6 +81,37 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE PROCEDURE public.sp_checkout_yap(
+    IN p_konaklama_id integer, IN p_odeme_yontemi public.odemeyontemi
+)
+LANGUAGE plpgsql
+SET search_path TO public
+AS $$
+DECLARE
+    v_toplam numeric;
+BEGIN
+    -- Gerçek çıkış yazıldıktan sonra ücret hesaplanır.
+    UPDATE konaklama
+    SET durum = 'CikisYapildi', gercekcikistarihi = CURRENT_TIMESTAMP
+    WHERE konaklamaid = p_konaklama_id AND durum = 'Aktif';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Aktif konaklama bulunamadı veya zaten çıkış yapılmış.';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM odeme WHERE konaklamaid = p_konaklama_id) THEN
+        RAISE EXCEPTION 'Konaklamada daha önce kaydedilmiş ödeme var.';
+    END IF;
+
+    v_toplam := sp_konaklama_tutar_hesapla(p_konaklama_id);
+    INSERT INTO odeme (konaklamaid, tutar, yontem)
+    VALUES (p_konaklama_id, v_toplam, p_odeme_yontemi);
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE EXCEPTION 'Check-out tamamlanamadı. Değişiklikler geri alındı: %', SQLERRM;
+END;
+$$;
+
 CREATE OR REPLACE PROCEDURE public.pr_konaklama_tutar_hesapla(IN p_konaklama_id integer, OUT p_toplam_tutar numeric)
  LANGUAGE plpgsql
 AS $procedure$
