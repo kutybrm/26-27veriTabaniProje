@@ -4,6 +4,7 @@ import com.example.otel_sistemi.entity.Hizmet;
 import com.example.otel_sistemi.repository.HizmetRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -40,5 +41,20 @@ public class HizmetService {
         }
         return hizmetRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Hizmet bulunamadı. ID: " + id));
+    }
+
+    @Transactional
+    public Hizmet guncelle(Integer id, Hizmet veri) {
+        if (veri == null) {
+            throw new IllegalArgumentException("Kayıt bilgileri boş olamaz.");
+        }
+        findById(id);
+        veri.setHizmetid(id);
+        return hizmetEkle(veri);
+    }
+
+    @Transactional
+    public void sil(Integer id) {
+        hizmetRepository.delete(findById(id));
     }
 }
