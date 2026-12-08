@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Resepsiyon paneli</title>
+    <link rel="stylesheet" href="/otel.css">
+    <link rel="stylesheet" href="/misafir.css">
+    <script src="/resepsiyon.js" defer></script>
+</head>
+<body>
+<main id="girisBolumu" class="giris-sayfasi">
+    <section class="giris-karti" aria-labelledby="girisBaslik">
+        <h1 id="girisBaslik">Resepsiyon</h1>
+        <a class="ana-baglanti" href="/">Ana menü</a>
+        <p id="girisMesaj" role="status" aria-live="polite"></p>
+        <form id="giris">
+            <label>E-posta <input name="eposta" type="email" autocomplete="username" required></label>
+            <label>Şifre <input name="sifre" type="password" autocomplete="current-password" required></label>
+            <button class="birincil">Giriş yap</button>
+        </form>
+    </section>
+</main>
+<div id="panel" class="uygulama" hidden>
+    <aside class="yan-menu">
+        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Otel yönetimi</a>
+        <nav id="resepsiyonBolumler" aria-label="Resepsiyon bölümleri">
+            <button type="button" data-bolum="gunluk" aria-current="page">Günlük hareketler</button>
+            <button type="button" data-bolum="konaklamalar">Aktif konaklamalar</button>
+            <button type="button" data-bolum="rezervasyonEkle">Yeni rezervasyon</button>
+            <button type="button" data-bolum="odaDurumlari">Oda durumları</button>
+            <button type="button" data-bolum="hesapPaneli" id="hesapBaglantisi" hidden>Konaklama hesabı</button>
+        </nav>
+        <button id="cikis" type="button" class="cikis">Oturumu kapat</button>
+    </aside>
+    <main class="icerik">
+        <p id="mesaj" role="status" aria-live="polite"></p>
+        <section id="gunluk" aria-labelledby="gunlukBaslik">
+            <header class="bolum-basligi">
+                <div><h1 id="gunlukBaslik">Günlük hareketler</h1><p id="tarih" class="ikincil-metin"></p></div>
+                <form id="tarihForm" class="tarih-formu">
+                    <label>Tarih <input type="date" name="tarih" required></label>
+                    <button id="yenile" class="ikincil">Listeyi yenile</button>
+                    <button type="button" id="buguneDon" class="metin-dugme">Bugün</button>
+                </form>
+            </header>
+            <div class="hareket-izgarasi">
+                <section aria-labelledby="girislerBaslik">
+                    <h2 id="girislerBaslik">Girişler</h2>
+                    <ul id="girisler" class="is-listesi"></ul>
+                </section>
+                <section aria-labelledby="cikislarBaslik">
+                    <h2 id="cikislarBaslik">Çıkışlar</h2>
+                    <ul id="cikislar" class="is-listesi"></ul>
+                </section>
+            </div>
+        </section>
+        <section id="konaklamalar" hidden aria-labelledby="aktifBaslik">
+            <header class="bolum-basligi"><h1 id="aktifBaslik">Aktif konaklamalar</h1></header>
+            <ul id="aktif" class="is-listesi"></ul>
+        </section>
+        <section id="rezervasyonEkle" hidden aria-labelledby="rezervasyonEkleBaslik">
+            <header class="bolum-basligi"><h1 id="rezervasyonEkleBaslik">Yeni rezervasyon</h1></header>
+            <form id="rezervasyonForm" class="alan-formu islem-formu">
+                <label>Misafir <select name="misafirId" required></select></label>
+                <label>Oda <select name="odaNumarasi" required></select></label>
+                <label>Giriş <input name="giris" type="date" required></label>
+                <label>Çıkış <input name="cikis" type="date" required></label>
+                <label>Kişi sayısı <input name="kisiSayisi" type="number" min="1" value="1" required></label>
+                <button class="birincil">Rezervasyonu kaydet</button>
+            </form>
+            <details class="kayit-ayrinti islem-formu">
+                <summary>Yeni misafir kaydı</summary>
+                <form id="misafirEkleForm" class="alan-formu">
+                    <label>Ad <input name="ad" maxlength="100" required></label>
+                    <label>Soyad <input name="soyad" maxlength="100" required></label>
+                    <label>Telefon <input name="telefonno" type="tel" maxlength="20" required></label>
+                    <label>E-posta <input name="eposta" type="email" maxlength="255"></label>
+                    <label>Pasaport numarası <input name="pasaportno" maxlength="50"></label>
+                    <label>Doğum tarihi <input name="dogumtarihi" type="date"></label>
+                    <button class="ikincil">Misafiri kaydet</button>
+                </form>
+            </details>
+        </section>
+        <section id="odaDurumlari" hidden aria-labelledby="odaDurumBaslik">
+            <header class="bolum-basligi"><h1 id="odaDurumBaslik">Oda durumları</h1></header>
+            <ul id="odaDurumListesi" class="is-listesi"></ul>
+        </section>
+        <section id="hesapPaneli" class="hesap-paneli" hidden aria-labelledby="hesapBaslik">
+            <header class="bolum-basligi">
+                <h2 id="hesapBaslik" tabindex="-1">Konaklama hesabı</h2>
+                <p id="toplam" class="tutar" aria-live="polite"></p>
+                <button id="hesapKapat" type="button" class="metin-dugme">Hesabı kapat</button>
+            </header>
+            <div class="hareket-izgarasi">
+                <section aria-labelledby="hizmetBaslik">
+                    <h3 id="hizmetBaslik">Ek hizmetler</h3>
+                    <ul id="ekHizmetler" class="is-listesi"></ul>
+                    <form id="hizmetForm" class="alan-formu">
+                        <label>Hizmet <select name="hizmetId" required></select></label>
+                        <label>Adet <input name="adet" type="number" min="1" value="1" required></label>
+                        <button class="ikincil">Hesaba ekle</button>
+                    </form>
+                </section>
+                <section aria-labelledby="odemeBaslik">
+                    <h3 id="odemeBaslik">Ödemeler</h3>
+                    <ul id="odemeler" class="is-listesi"></ul>
+                    <form id="odemeForm" class="alan-formu">
+                        <label>Ödeme yöntemi
+                            <select name="yontem" required>
+                                <option value="Nakit">Nakit</option>
+                                <option value="KrediKarti">Kart</option>
+                                <option value="Havale">Havale</option>
+                            </select>
+                        </label>
+                        <button class="birincil">Ödemeyi kaydet ve çıkışı tamamla</button>
+                    </form>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>
