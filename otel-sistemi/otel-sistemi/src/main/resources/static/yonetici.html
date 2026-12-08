@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yönetici paneli</title>
+    <link rel="stylesheet" href="/otel.css">
+    <link rel="stylesheet" href="/yonetici.css">
+    <script src="/yonetici.js" defer></script>
+</head>
+<body>
+<main id="girisBolumu" class="giris-sayfasi">
+    <section class="giris-karti" aria-labelledby="girisBaslik">
+        <h1 id="girisBaslik">Otel yönetimi</h1>
+        <a class="ana-baglanti" href="/">Ana menü</a>
+        <p id="girisMesaj" role="status" aria-live="polite"></p>
+        <form id="giris">
+            <label>E-posta <input name="eposta" type="email" required autocomplete="username"></label>
+            <label>Şifre <input name="sifre" type="password" required autocomplete="current-password"></label>
+            <button class="birincil">Giriş yap</button>
+        </form>
+    </section>
+</main>
+<div id="panel" class="uygulama" hidden>
+    <aside class="yan-menu">
+        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Otel yönetimi</a>
+        <nav aria-label="Yönetim bölümleri" id="bolumler">
+            <button type="button" data-bolum="rapor" aria-current="page">Aylık rapor</button>
+            <button type="button" data-bolum="oda">Odalar</button>
+            <button type="button" data-bolum="tip">Oda tipleri</button>
+            <button type="button" data-bolum="sezon">Sezon fiyatları</button>
+            <button type="button" data-bolum="hizmet">Ek hizmetler</button>
+            <button type="button" data-bolum="personel">Personel</button>
+            <button type="button" data-bolum="log">İşlem geçmişi</button>
+        </nav>
+        <button id="cikis" type="button" class="cikis">Oturumu kapat</button>
+    </aside>
+    <main class="icerik">
+        <p id="mesaj" role="status" aria-live="polite"></p>
+        <section id="rapor" aria-labelledby="raporBaslik">
+            <header class="bolum-basligi">
+                <h1 id="raporBaslik">Aylık rapor</h1>
+                <form id="raporForm" class="ay-formu">
+                    <label for="donem">Rapor ayı</label>
+                    <input id="donem" name="donem" type="month" min="2000-01" max="2100-12"
+                           placeholder="YYYY-AA" pattern="[0-9]{4}-[0-9]{2}" required>
+                    <button class="ikincil">Göster</button>
+                </form>
+            </header>
+            <div id="raporSonuc" hidden aria-live="polite">
+                <dl class="rapor-ozeti">
+                    <div><dt>Doluluk oranı</dt><dd id="doluluk"></dd></div>
+                    <div><dt>Aylık gelir</dt><dd id="gelir"></dd></div>
+                </dl>
+                <progress id="dolulukCubugu" max="100" value="0" aria-label="Doluluk oranı"
+                          aria-describedby="raporAciklama"></progress>
+                <p id="raporAciklama"><strong id="doluGece"></strong> dolu oda-gecesi
+                    / <span id="toplamGece"></span> toplam</p>
+            </div>
+        </section>
+        <section id="log" hidden aria-labelledby="logBaslik">
+            <header class="bolum-basligi"><h1 id="logBaslik">İşlem geçmişi</h1></header>
+            <ul id="logListesi" class="kayit-listesi log-listesi"></ul>
+        </section>
+        <section id="yonetim" hidden aria-labelledby="listeBaslik">
+            <header class="bolum-basligi"><h1 id="listeBaslik"></h1></header>
+            <div class="liste-araclari">
+                <label id="odaAramaAlani" hidden>
+                    <span class="ekran-okuyucu">Oda ara</span>
+                    <input id="odaArama" type="search" placeholder="Oda ara">
+                </label>
+                <button type="button" id="yeni" class="birincil">Yeni kayıt</button>
+            </div>
+            <div id="odaTablosuAlani" class="tablo-kapsayici" hidden>
+                <table aria-label="Katlara göre odalar" id="odaTablosu">
+                    <thead><tr>
+                        <th scope="col">Oda no</th>
+                        <th scope="col">Oda tipi</th>
+                        <th scope="col">Durum</th>
+                        <th scope="col">İşlemler</th>
+                    </tr></thead>
+                </table>
+                <p id="odaListeMesaj" hidden></p>
+            </div>
+            <ul id="kayitlar" class="kayit-listesi"></ul>
+            <form id="kayitForm" class="kayit-formu" hidden aria-labelledby="formBaslik">
+                <h2 id="formBaslik"></h2>
+                <div id="alanlar"></div>
+                <div class="form-islemleri">
+                    <button id="kaydet" class="birincil">Kaydet</button>
+                    <button id="vazgec" type="button" class="ikincil">Vazgeç</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>
