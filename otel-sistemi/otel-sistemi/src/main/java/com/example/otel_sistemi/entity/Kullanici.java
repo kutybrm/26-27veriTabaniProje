@@ -1,5 +1,7 @@
 package com.example.otel_sistemi.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -28,6 +30,19 @@ public class Kullanici {
     @Column(name = "rol", columnDefinition = "kullanicirol", nullable = false)
     private KullaniciRol rol;
 
+    @Column(name = "aktif", nullable = false)
+    private boolean aktif = true;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public boolean isAktif() {
+        return aktif;
+    }
+
+    public void devreDisiBirak() {
+        aktif = false;
+    }
+
+    @JsonIgnore
     public String getSifrehash() {
         return sifrehash;
     }
