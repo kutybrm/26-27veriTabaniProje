@@ -19,6 +19,21 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MisafirPortalService {
+    private static final String REZERVASYONLAR = """
+            SELECT r.rezervasyonid, o.odanumarasi, r.giristarihi, r.cikistarihi,
+                   r.kisisayisi, r.durum::text
+            FROM public.rezervasyon r
+            JOIN public.misafir m ON m.misafirid = r.misafirid
+            JOIN public.oda o ON o.odaid = r.odaid
+            WHERE m.kullaniciid = ?
+            """;
+
+    private static final RowMapper<RezervasyonOzeti> REZERVASYON_MAPPER = (rs, row) ->
+            new RezervasyonOzeti(rs.getInt("rezervasyonid"), rs.getInt("odanumarasi"),
+                    rs.getObject("giristarihi", LocalDate.class),
+                    rs.getObject("cikistarihi", LocalDate.class),
+                    rs.getInt("kisisayisi"), rs.getString("durum"));
+
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
 
@@ -29,6 +44,8 @@ public class MisafirPortalService {
 
     public record Kayit(String eposta, String sifre, String ad, String soyad, String telefon,
                        String tcNo, String pasaportNo, LocalDate dogumTarihi) {}
+    public record RezervasyonOzeti(int id, int odaNumarasi, LocalDate giris, LocalDate cikis,
+                                  int kisiSayisi, String durum) {}
 
     @Transactional
     public void kayitOl(Kayit kayit) {
@@ -65,6 +82,17 @@ public class MisafirPortalService {
         } catch (DuplicateKeyException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "E-posta veya kimlik bilgisi zaten kayıtlı.");
         }
+    }
+
+    public List<RezervasyonOzeti> rezervasyonlar(int kullaniciId) {
+        return jdbc.query(REZERVASYONLAR + " ORDER BY r.giristarihi DESC, r.rezervasyonid DESC",
+                REZERVASYON_MAPPER, kullaniciId);
+    }
+
+    public RezervasyonOzeti rezervasyon(int kullaniciId, int rezervasyonId) {
+        return jdbc.query(REZERVASYONLAR + " AND r.rezervasyonid = ?",
+                REZERVASYON_MAPPER, kullaniciId, rezervasyonId).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rezervasyon bulunamadı."));
     }
 
     private String zorunlu(String deger, int uzunluk, String alan) {
