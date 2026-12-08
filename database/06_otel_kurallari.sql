@@ -36,4 +36,65 @@ BEGIN
 END;
 $$;
 
+-- Aktif hesap, bugün çıkış yapılırsa ödenecek tutarı gösterir.
+-- Giriş ve çıkış aynı gün ise en az bir gece alınır.
+CREATE OR REPLACE FUNCTION public.sp_konaklama_tutar_hesapla(p_konaklama_id integer)
+RETURNS numeric
+LANGUAGE plpgsql
+SET search_path TO public
+AS $$
+DECLARE
+    v_giris date;
+    v_cikis date;
+    v_tip_id integer;
+    v_oda_tutari numeric;
+    v_hizmet_tutari numeric;
+BEGIN
+    SELECT
+        k.gercekgiristarihi::date,
+        GREATEST(k.gercekgiristarihi::date + 1, COALESCE(k.gercekcikistarihi::date, CURRENT_DATE)),
+        o.tipid
+    INTO v_giris, v_cikis, v_tip_id
+    FROM konaklama k
+    JOIN rezervasyon r USING (rezervasyonid)
+    JOIN oda o USING (odaid)
+    WHERE k.konaklamaid = p_konaklama_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Konaklama bulunamadı. ID: %', p_konaklama_id;
+    END IF;
+
+    SELECT COALESCE(SUM(COALESCE(s.gecelikfiyat, t.temelfiyat)), 0)
+    INTO v_oda_tutari
+    FROM odatipi t
+    CROSS JOIN generate_series(0, v_cikis - v_giris - 1) AS geceler(gun)
+    LEFT JOIN sezonfiyati s ON s.tipid = t.tipid
+        AND v_giris + geceler.gun BETWEEN s.baslangictarihi AND s.bitistarihi
+    WHERE t.tipid = v_tip_id;
+
+    SELECT COALESCE(SUM(adet * birimfiyat), 0)
+    INTO v_hizmet_tutari
+    FROM konaklamahizmeti
+    WHERE konaklamaid = p_konaklama_id;
+
+    RETURN v_oda_tutari + v_hizmet_tutari;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.pr_konaklama_tutar_hesapla(IN p_konaklama_id integer, OUT p_toplam_tutar numeric)
+ LANGUAGE plpgsql
+AS $procedure$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM konaklama WHERE konaklamaid = p_konaklama_id
+    ) THEN
+        RAISE EXCEPTION 'Konaklama bulunamadı. ID: %', p_konaklama_id
+            USING ERRCODE = '22023';
+    END IF;
+
+    p_toplam_tutar := sp_konaklama_tutar_hesapla(p_konaklama_id);
+END;
+$procedure$
+;
+
 COMMIT;
