@@ -2,6 +2,8 @@
 BEGIN;
 SET LOCAL search_path TO public;
 
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
+
 ALTER TABLE public.misafir ADD COLUMN IF NOT EXISTS eposta varchar(255);
 UPDATE public.misafir m SET eposta = k.eposta
 FROM public.kullanici k
@@ -13,5 +15,17 @@ WHERE eposta IS NULL AND pasaportno ~ '^OTEL-TEST-(00[1-9]|0[1-4][0-9]|050)$'
   AND soyad = 'Örnek';
 
 CREATE INDEX IF NOT EXISTS idx_misafir_eposta ON public.misafir (eposta);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                   WHERE conrelid = 'public.rezervasyon'::regclass
+                     AND conname = 'rezervasyon_oda_tarih_cakisma') THEN
+        ALTER TABLE public.rezervasyon ADD CONSTRAINT rezervasyon_oda_tarih_cakisma
+            EXCLUDE USING gist (odaid WITH =, daterange(giristarihi, cikistarihi, '[)') WITH &&)
+            WHERE (durum IN ('Beklemede', 'Onaylandi'));
+    END IF;
+END;
+$$;
 
 COMMIT;
