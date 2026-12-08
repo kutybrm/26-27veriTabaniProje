@@ -112,6 +112,34 @@ EXCEPTION
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.fn_kayit_degisikligi_logla()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_aciklama TEXT;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        v_aciklama := 'Yeni: ' || to_jsonb(NEW)::TEXT;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF NEW IS NOT DISTINCT FROM OLD THEN
+            RETURN NEW;
+        END IF;
+
+        v_aciklama := 'Eski: ' || to_jsonb(OLD)::TEXT
+                   || ' | Yeni: ' || to_jsonb(NEW)::TEXT;
+    ELSE
+        v_aciklama := 'Silinen: ' || to_jsonb(OLD)::TEXT;
+    END IF;
+
+    INSERT INTO public.islemlog (tabloadi, islemturu, aciklama)
+    VALUES (TG_TABLE_NAME, TG_OP, v_aciklama);
+
+    -- AFTER tetikleyicisinde dönüş değeri kullanılmaz.
+    RETURN NULL;
+END;
+$function$
+;
 CREATE OR REPLACE PROCEDURE public.pr_konaklama_tutar_hesapla(IN p_konaklama_id integer, OUT p_toplam_tutar numeric)
  LANGUAGE plpgsql
 AS $procedure$
@@ -127,5 +155,13 @@ BEGIN
 END;
 $procedure$
 ;
+
+DROP TRIGGER IF EXISTS trg_rezervasyon_log ON public.rezervasyon;
+CREATE TRIGGER trg_rezervasyon_log AFTER INSERT OR UPDATE OR DELETE ON public.rezervasyon
+FOR EACH ROW EXECUTE FUNCTION public.fn_kayit_degisikligi_logla();
+
+DROP TRIGGER IF EXISTS trg_odeme_log ON public.odeme;
+CREATE TRIGGER trg_odeme_log AFTER INSERT OR UPDATE OR DELETE ON public.odeme
+FOR EACH ROW EXECUTE FUNCTION public.fn_kayit_degisikligi_logla();
 
 COMMIT;
