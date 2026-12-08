@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import com.example.otel_sistemi.entity.OdaTipi;
 import com.example.otel_sistemi.repository.OdaTipiRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -50,5 +51,20 @@ public class OdaTipiService {
         }
         return odaTipiRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("OdaTipi bulunamadı. ID: " + id));
+    }
+
+    @Transactional
+    public OdaTipi guncelle(Integer id, OdaTipi veri) {
+        if (veri == null) {
+            throw new IllegalArgumentException("Kayıt bilgileri boş olamaz.");
+        }
+        findById(id);
+        veri.setTipid(id);
+        return ekle(veri);
+    }
+
+    @Transactional
+    public void sil(Integer id) {
+        odaTipiRepository.delete(findById(id));
     }
 }
