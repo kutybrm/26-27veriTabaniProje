@@ -140,6 +140,74 @@ BEGIN
 END;
 $function$
 ;
+CREATE OR REPLACE PROCEDURE public.pr_aylik_rapor(IN p_yil integer, IN p_ay integer, OUT p_dolu_oda_gecesi bigint, OUT p_toplam_oda_gecesi bigint, OUT p_doluluk_yuzdesi numeric, OUT p_aylik_gelir numeric)
+ LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+    v_ay_baslangici DATE;
+    v_sonraki_ay DATE;
+BEGIN
+    IF p_yil IS NULL OR p_yil NOT BETWEEN 1 AND 9999
+        OR p_ay IS NULL OR p_ay NOT BETWEEN 1 AND 12 THEN
+        RAISE EXCEPTION 'Geçerli bir yıl ve 1–12 arasında bir ay girilmelidir.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    v_ay_baslangici := make_date(p_yil, p_ay, 1);
+    v_sonraki_ay := (v_ay_baslangici + INTERVAL '1 month')::DATE;
+
+    -- Kapasite, toplam oda sayısının ayın gün sayısıyla çarpımıdır.
+    SELECT COUNT(*) * (v_sonraki_ay - v_ay_baslangici)
+    INTO p_toplam_oda_gecesi
+    FROM oda;
+
+    -- Her oda ve gece ikilisini bir kez say.
+    SELECT COUNT(DISTINCT (
+        COALESCE(
+            (
+                SELECT g.odaid
+                FROM konaklamaodagecmisi AS g
+                WHERE g.konaklamaid = k.konaklamaid
+                  AND g.baslangictarihi < takvim.gece + INTERVAL '1 day'
+                  AND (
+                      g.bitistarihi IS NULL
+                      OR g.bitistarihi >= takvim.gece + INTERVAL '1 day'
+                  )
+                ORDER BY g.baslangictarihi DESC, g.gecmisid DESC
+                LIMIT 1
+            ),
+            r.odaid
+        ),
+        takvim.gece
+    ))
+    INTO p_dolu_oda_gecesi
+    FROM konaklama AS k
+    JOIN rezervasyon AS r ON r.rezervasyonid = k.rezervasyonid
+    -- Yalnızca seçilen aya denk gelen geceleri üret. Çıkış günü hariçtir.
+    CROSS JOIN LATERAL generate_series(
+        GREATEST(k.gercekgiristarihi::DATE, v_ay_baslangici)::TIMESTAMP,
+        (
+            LEAST(
+                COALESCE(k.gercekcikistarihi::DATE, CURRENT_DATE + 1),
+                v_sonraki_ay
+            ) - 1
+        )::TIMESTAMP,
+        INTERVAL '1 day'
+    ) AS takvim(gece);
+
+    p_doluluk_yuzdesi := COALESCE(
+        ROUND(100.0 * p_dolu_oda_gecesi / NULLIF(p_toplam_oda_gecesi, 0), 2),
+        0.00
+    );
+
+    SELECT COALESCE(SUM(o.tutar), 0.00)
+    INTO p_aylik_gelir
+    FROM odeme AS o
+    WHERE o.islemtarihi >= v_ay_baslangici
+      AND o.islemtarihi < v_sonraki_ay;
+END;
+$procedure$
+;
 CREATE OR REPLACE PROCEDURE public.pr_konaklama_tutar_hesapla(IN p_konaklama_id integer, OUT p_toplam_tutar numeric)
  LANGUAGE plpgsql
 AS $procedure$
