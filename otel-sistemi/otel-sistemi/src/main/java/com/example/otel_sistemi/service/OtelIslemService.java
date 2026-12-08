@@ -68,17 +68,20 @@ public class OtelIslemService {
         if (yil == null || yil < 2000 || yil > 2100) {
             throw new IllegalArgumentException("Geçersiz yıl değeri girdiniz.");
         }
+
         if (ay == null || ay < 1 || ay > 12) {
             throw new IllegalArgumentException("Ay değeri 1 ile 12 arasında olmalıdır.");
         }
 
-        String sql = "SELECT raporyili, raporayi, toplamrezervasyonsayisi, ayliktoplamgelir FROM sp_aylik_rapor(?, ?)";
+        String sql = "CALL public.pr_aylik_rapor(?, ?, NULL, NULL, NULL, NULL)";
 
         return jdbcTemplate.query(sql, (rs, rowNum) -> new AylikRaporDto(
-                rs.getInt("raporyili"),
-                rs.getInt("raporayi"),
-                rs.getLong("toplamrezervasyonsayisi"),
-                rs.getBigDecimal("ayliktoplamgelir")
+                yil,
+                ay,
+                rs.getLong("p_dolu_oda_gecesi"),
+                rs.getLong("p_toplam_oda_gecesi"),
+                rs.getBigDecimal("p_doluluk_yuzdesi"),
+                rs.getBigDecimal("p_aylik_gelir")
         ), yil, ay);
     }
 
