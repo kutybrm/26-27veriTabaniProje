@@ -39,6 +39,9 @@ public class Misafir {
     @Column(name = "telefonno", length = 20, nullable = false)
     private String telefonno;
 
+    @Column(name = "eposta", length = 255)
+    private String eposta;
+
     @Column(name = "dogumtarihi")
     private LocalDate dogumtarihi;
 
@@ -96,6 +99,14 @@ public class Misafir {
 
     public void setTelefonno(String telefonno) {
         this.telefonno = telefonno;
+    }
+
+    public String getEposta() {
+        return eposta;
+    }
+
+    public void setEposta(String eposta) {
+        this.eposta = eposta;
     }
 
     public LocalDate getDogumtarihi() {

@@ -36,6 +36,13 @@ public class MisafirService {
                 || misafir.getKullanici().getKullaniciid() <= 0)) {
             throw new IllegalArgumentException("Geçerli bir kullanıcı belirtilmelidir.");
         }
+        if (misafir.getEposta() != null) {
+            String eposta = misafir.getEposta().strip();
+            if (eposta.length() > 255 || (!eposta.isEmpty() && !eposta.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))) {
+                throw new IllegalArgumentException("Geçerli bir e-posta adresi girilmelidir.");
+            }
+            misafir.setEposta(eposta.isEmpty() ? null : eposta);
+        }
         misafir.setAd(misafir.getAd().trim());
         misafir.setSoyad(misafir.getSoyad().trim());
         misafir.setTelefonno(misafir.getTelefonno().trim());
