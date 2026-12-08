@@ -47,4 +47,9 @@ public class MisafirPortalController {
     public RezervasyonOzeti olustur(@AuthenticationPrincipal Jwt jwt, @RequestBody YeniRezervasyon istek) {
         return service.rezervasyonOlustur(Integer.parseInt(jwt.getSubject()), istek);
     }
+
+    @PostMapping("/rezervasyonlar/{id}/iptal")
+    public RezervasyonOzeti iptal(@AuthenticationPrincipal Jwt jwt, @PathVariable int id) {
+        return service.rezervasyonIptal(Integer.parseInt(jwt.getSubject()), id);
+    }
 }

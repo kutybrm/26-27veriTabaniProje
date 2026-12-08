@@ -131,6 +131,26 @@ public class MisafirPortalService {
         return rezervasyon(kullaniciId, ids.getFirst());
     }
 
+    @Transactional
+    public RezervasyonOzeti rezervasyonIptal(int kullaniciId, int rezervasyonId) {
+        int satir = jdbc.update("""
+                UPDATE public.rezervasyon r SET durum = 'IptalEdildi'
+                FROM public.misafir m
+                WHERE m.misafirid = r.misafirid AND m.kullaniciid = ?
+                  AND r.rezervasyonid = ?
+                  AND r.durum IN ('Beklemede', 'Onaylandi')
+                  AND r.giristarihi >= CURRENT_DATE
+                  AND NOT EXISTS (
+                    SELECT 1 FROM public.konaklama k WHERE k.rezervasyonid = r.rezervasyonid
+                  )
+                """, kullaniciId, rezervasyonId);
+        RezervasyonOzeti sonuc = rezervasyon(kullaniciId, rezervasyonId);
+        if (satir == 0 && !"IptalEdildi".equals(sonuc.durum())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bu rezervasyon iptal edilemez.");
+        }
+        return sonuc;
+    }
+
     private String zorunlu(String deger, int uzunluk, String alan) {
         if (deger == null || deger.isBlank() || deger.trim().length() > uzunluk) {
             throw new IllegalArgumentException(alan + " boş olamaz veya " + uzunluk + " karakteri aşamaz.");
