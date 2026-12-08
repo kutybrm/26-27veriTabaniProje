@@ -39,4 +39,32 @@ INSERT INTO rezervasyon (misafirid, odaid, giristarihi, cikistarihi, kisisayisi,
 SELECT m.misafirid, o.odaid, p.giris, p.giris + 2, 2, 'Tamamlandi'
 FROM plan p JOIN misafir m USING (pasaportno) JOIN oda o USING (odanumarasi);
 
+-- Bu personel kaydı örnek işlemler içindir, giriş hesabı olarak kullanılamaz.
+WITH hesap AS (
+    INSERT INTO kullanici (eposta, sifrehash, rol)
+    VALUES ('otel-seed-resepsiyon@example.invalid', '!', 'Resepsiyon')
+    RETURNING kullaniciid
+)
+INSERT INTO personel (kullaniciid, ad, soyad, gorev, isegiristarihi)
+SELECT kullaniciid, 'Örnek', 'Resepsiyon', 'Resepsiyon', DATE '2026-12-01' FROM hesap;
+
+INSERT INTO konaklama (rezervasyonid, gercekgiristarihi, gercekcikistarihi, personelid, durum)
+SELECT r.rezervasyonid, r.giristarihi + TIME '14:00', r.cikistarihi + TIME '11:00',
+       p.personelid, 'CikisYapildi'
+FROM rezervasyon r
+CROSS JOIN (
+    SELECT p.personelid FROM personel p JOIN kullanici u USING (kullaniciid)
+    WHERE u.eposta = 'otel-seed-resepsiyon@example.invalid'
+) p;
+
+INSERT INTO odeme (konaklamaid, tutar, yontem, islemtarihi)
+SELECT konaklamaid, public.sp_konaklama_tutar_hesapla(konaklamaid), 'Nakit', gercekcikistarihi
+FROM konaklama;
+
+-- Örnek konaklamaların temizlik sonrası durumu.
+UPDATE oda SET durum = 'Bos';
+
+INSERT INTO hizmet (ad, birimfiyat)
+VALUES ('Kahvaltı', 200), ('Otopark', 100);
+
 COMMIT;
