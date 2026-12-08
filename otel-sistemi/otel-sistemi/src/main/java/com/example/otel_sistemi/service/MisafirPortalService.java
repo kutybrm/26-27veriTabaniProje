@@ -47,6 +47,9 @@ public class MisafirPortalService {
     public record YeniRezervasyon(Integer odaNumarasi, LocalDate giris, LocalDate cikis, Integer kisiSayisi) {}
     public record RezervasyonOzeti(int id, int odaNumarasi, LocalDate giris, LocalDate cikis,
                                   int kisiSayisi, String durum) {}
+    public record OdaTipiOzeti(int id, String ad) {}
+    public record KonaklamaOzeti(int rezervasyonId, int odaNumarasi, LocalDateTime giris,
+                                LocalDateTime cikis) {}
 
     @Transactional
     public void kayitOl(Kayit kayit) {
@@ -149,6 +152,26 @@ public class MisafirPortalService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Bu rezervasyon iptal edilemez.");
         }
         return sonuc;
+    }
+
+    public List<OdaTipiOzeti> odaTipleri() {
+        return jdbc.query("SELECT tipid, tipadi FROM public.odatipi ORDER BY tipadi, tipid",
+                (rs, row) -> new OdaTipiOzeti(rs.getInt("tipid"), rs.getString("tipadi")));
+    }
+
+    public List<KonaklamaOzeti> konaklamaGecmisi(int kullaniciId) {
+        return jdbc.query("""
+                SELECT r.rezervasyonid, o.odanumarasi, k.gercekgiristarihi, k.gercekcikistarihi
+                FROM public.konaklama k
+                JOIN public.rezervasyon r ON r.rezervasyonid = k.rezervasyonid
+                JOIN public.misafir m ON m.misafirid = r.misafirid
+                JOIN public.oda o ON o.odaid = r.odaid
+                WHERE m.kullaniciid = ? AND k.durum = 'CikisYapildi'
+                  AND k.gercekcikistarihi <= CURRENT_TIMESTAMP
+                ORDER BY k.gercekcikistarihi DESC, k.konaklamaid DESC
+                """, (rs, row) -> new KonaklamaOzeti(rs.getInt("rezervasyonid"),
+                rs.getInt("odanumarasi"), rs.getObject("gercekgiristarihi", LocalDateTime.class),
+                rs.getObject("gercekcikistarihi", LocalDateTime.class)), kullaniciId);
     }
 
     private String zorunlu(String deger, int uzunluk, String alan) {
