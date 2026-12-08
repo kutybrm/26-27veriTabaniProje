@@ -25,6 +25,14 @@ BEGIN
             EXCLUDE USING gist (odaid WITH =, daterange(giristarihi, cikistarihi, '[)') WITH &&)
             WHERE (durum IN ('Beklemede', 'Onaylandi'));
     END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                   WHERE conrelid = 'public.sezonfiyati'::regclass
+                     AND conname = 'sezonfiyati_tip_tarih_cakisma') THEN
+        -- Sezonun başlangıç ve bitiş günleri fiyata dahildir.
+        ALTER TABLE public.sezonfiyati ADD CONSTRAINT sezonfiyati_tip_tarih_cakisma
+            EXCLUDE USING gist (tipid WITH =, daterange(baslangictarihi, bitistarihi, '[]') WITH &&);
+    END IF;
 END;
 $$;
 
