@@ -149,6 +149,28 @@ public class ResepsiyonService {
         return kimlikler.getFirst();
     }
 
+    @Transactional
+    public void temizlikTamamla(int odaNumarasi, int kullaniciId) {
+        int personelId = personelId(kullaniciId);
+        List<Integer> odalar = jdbc.queryForList("""
+                UPDATE public.oda o SET durum = 'Bos'
+                WHERE o.odanumarasi = ? AND o.durum = 'Temizlikte'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM public.konaklama k
+                    JOIN public.rezervasyon r ON r.rezervasyonid = k.rezervasyonid
+                    WHERE r.odaid = o.odaid AND k.durum = 'Aktif'
+                  )
+                RETURNING o.odaid
+                """, Integer.class, odaNumarasi);
+        if (odalar.isEmpty()) {
+            throw cakisma("Yalnızca temizlikte olan ve aktif konaklaması bulunmayan oda hazır yapılabilir.");
+        }
+        jdbc.update("""
+                INSERT INTO public.temizlikkaydi (odaid, personelid, temizliktarihi, durum)
+                VALUES (?, ?, CURRENT_DATE, 'Tamamlandi')
+                """, odalar.getFirst(), personelId);
+    }
+
     private int personelId(int kullaniciId) {
         return jdbc.queryForList(
                 "SELECT personelid FROM public.personel WHERE kullaniciid = ?",

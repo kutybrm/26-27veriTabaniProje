@@ -57,4 +57,10 @@ public class ResepsiyonController {
         return Map.of("konaklamaId", service.checkIn(id, Integer.parseInt(jwt.getSubject())));
     }
 
+    @PostMapping("/odalar/{odaNumarasi}/temizlik-tamamla")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void temizlikTamamla(@PathVariable int odaNumarasi, @AuthenticationPrincipal Jwt jwt) {
+        service.temizlikTamamla(odaNumarasi, Integer.parseInt(jwt.getSubject()));
+    }
+
 }
