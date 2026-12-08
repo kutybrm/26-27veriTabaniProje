@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import com.example.otel_sistemi.entity.Oda;
 import com.example.otel_sistemi.repository.OdaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
@@ -47,5 +48,20 @@ public class OdaService {
         }
         return odaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Oda bulunamadı. ID: " + id));
+    }
+
+    @Transactional
+    public Oda guncelle(Integer id, Oda veri) {
+        if (veri == null) {
+            throw new IllegalArgumentException("Kayıt bilgileri boş olamaz.");
+        }
+        findById(id);
+        veri.setOdaid(id);
+        return ekle(veri);
+    }
+
+    @Transactional
+    public void sil(Integer id) {
+        odaRepository.delete(findById(id));
     }
 }
