@@ -24,9 +24,6 @@ FROM rezervasyon r
 WHERE r.cikistarihi = CURRENT_DATE
   AND (r.durum <> ALL (ARRAY ['IptalEdildi'::rezervasyondurumu, 'NoShow'::rezervasyondurumu]));
 
-alter table vw_gunluk_hareketlilik
-    owner to postgres;
-
 create or replace view vw_oda_guncel_durum(odanumarasi, tipadi, odadurumu, sontemizliktarihi) as
 SELECT o.odanumarasi,
        ot.tipadi,
@@ -37,8 +34,5 @@ SELECT o.odanumarasi,
           AND tk.durum = 'Tamamlandi') AS sontemizliktarihi
 FROM oda o
          JOIN odatipi ot ON o.tipid = ot.tipid;
-
-alter table vw_oda_guncel_durum
-    owner to postgres;
 
 COMMIT;

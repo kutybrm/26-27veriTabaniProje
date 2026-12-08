@@ -19,8 +19,6 @@ BEGIN
 END;
 $$;
 
-alter function fn_rezervasyon_cakisma_kontrol() owner to postgres;
-
 create trigger trg_rezervasyon_cakisma
     before insert or update
     on rezervasyon
@@ -52,8 +50,6 @@ BEGIN
 END;
 $$;
 
-alter function fn_rezervasyon_logla() owner to postgres;
-
 create trigger trg_rezervasyon_log
     after update
     on rezervasyon
@@ -81,8 +77,6 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-alter function fn_oda_durum_guncelle() owner to postgres;
 
 create trigger trg_oda_durum_otomasyonu
     after insert or update
@@ -115,11 +109,8 @@ BEGIN
 END;
 $$;
 
-alter function fn_odeme_logla() owner to postgres;
-
 create trigger trg_odeme_log
     after insert or update
     on odeme
     for each row
 execute procedure fn_odeme_logla();
-

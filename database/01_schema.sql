@@ -1,26 +1,14 @@
 create type kullanicirol as enum ('Misafir', 'Resepsiyon', 'Yonetici', 'Personel', 'Temizlik', 'Muhasebe');
 
-alter type kullanicirol owner to postgres;
-
 create type rezervasyondurumu as enum ('Beklemede', 'Onaylandi', 'IptalEdildi', 'Tamamlandi', 'NoShow');
-
-alter type rezervasyondurumu owner to postgres;
 
 create type odadurumu as enum ('Bos', 'Dolu', 'Temizlikte', 'Bakimda');
 
-alter type odadurumu owner to postgres;
-
 create type konaklamadurumu as enum ('Aktif', 'CikisYapildi');
-
-alter type konaklamadurumu owner to postgres;
 
 create type odemeyontemi as enum ('Nakit', 'KrediKarti', 'Havale');
 
-alter type odemeyontemi owner to postgres;
-
 create type temizlikdurumu as enum ('Bekliyor', 'DevamEdiyor', 'Tamamlandi');
-
-alter type temizlikdurumu owner to postgres;
 
 create table kullanici
 (
@@ -31,9 +19,6 @@ create table kullanici
     sifrehash   varchar(255) not null,
     rol         kullanicirol not null
 );
-
-alter table kullanici
-    owner to postgres;
 
 create index idx_kullanici_eposta
     on kullanici (eposta);
@@ -52,9 +37,6 @@ create table odatipi
     odaaciklama text
 );
 
-alter table odatipi
-    owner to postgres;
-
 create table oda
 (
     odaid       serial
@@ -66,9 +48,6 @@ create table oda
     kat         integer                            not null,
     durum       odadurumu default 'Bos'::odadurumu not null
 );
-
-alter table oda
-    owner to postgres;
 
 create index idx_oda_numarasi
     on oda (odanumarasi);
@@ -88,9 +67,6 @@ create table sezonfiyati
         check (bitistarihi > baslangictarihi)
 );
 
-alter table sezonfiyati
-    owner to postgres;
-
 create table misafir
 (
     misafirid   serial
@@ -108,9 +84,6 @@ create table misafir
     dogumtarihi date
 );
 
-alter table misafir
-    owner to postgres;
-
 create table personel
 (
     personelid     serial
@@ -123,9 +96,6 @@ create table personel
     gorev          varchar(100) not null,
     isegiristarihi date         not null
 );
-
-alter table personel
-    owner to postgres;
 
 create table rezervasyon
 (
@@ -146,9 +116,6 @@ create table rezervasyon
         check (cikistarihi > giristarihi)
 );
 
-alter table rezervasyon
-    owner to postgres;
-
 create index idx_rezervasyon_tarihleri
     on rezervasyon (giristarihi, cikistarihi);
 
@@ -164,9 +131,6 @@ create table rezervasyonmisafir
     unique (rezervasyonid, misafirid)
 );
 
-alter table rezervasyonmisafir
-    owner to postgres;
-
 create table temizlikkaydi
 (
     temizlikkaydiid serial
@@ -178,9 +142,6 @@ create table temizlikkaydi
     temizliktarihi  date                                              not null,
     durum           temizlikdurumu default 'Bekliyor'::temizlikdurumu not null
 );
-
-alter table temizlikkaydi
-    owner to postgres;
 
 create table konaklama
 (
@@ -196,9 +157,6 @@ create table konaklama
     durum             konaklamadurumu default 'Aktif'::konaklamadurumu not null
 );
 
-alter table konaklama
-    owner to postgres;
-
 create table konaklamaodagecmisi
 (
     gecmisid        serial
@@ -211,9 +169,6 @@ create table konaklamaodagecmisi
     bitistarihi     timestamp
 );
 
-alter table konaklamaodagecmisi
-    owner to postgres;
-
 create table hizmet
 (
     hizmetid   serial
@@ -224,9 +179,6 @@ create table hizmet
             check (birimfiyat >= (0)::numeric),
     aciklama   text
 );
-
-alter table hizmet
-    owner to postgres;
 
 create table konaklamahizmeti
 (
@@ -245,9 +197,6 @@ create table konaklamahizmeti
     islemtarihi        timestamp default CURRENT_TIMESTAMP not null
 );
 
-alter table konaklamahizmeti
-    owner to postgres;
-
 create table odeme
 (
     odemeid     serial
@@ -261,9 +210,6 @@ create table odeme
     islemtarihi timestamp default CURRENT_TIMESTAMP not null
 );
 
-alter table odeme
-    owner to postgres;
-
 create table islemlog
 (
     logid       serial
@@ -275,6 +221,3 @@ create table islemlog
     aciklama    text                                not null,
     islemtarihi timestamp default CURRENT_TIMESTAMP not null
 );
-
-alter table islemlog
-    owner to postgres;

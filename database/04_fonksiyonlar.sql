@@ -19,8 +19,6 @@ begin
 end;
 $$;
 
-alter function sp_bos_odalari_getir(date, date, integer) owner to postgres;
-
 create function sp_konaklama_tutar_hesapla(p_konaklama_id integer) returns numeric
     language plpgsql
 as
@@ -65,8 +63,6 @@ begin
 end;
 $$;
 
-alter function sp_konaklama_tutar_hesapla(integer) owner to postgres;
-
 create function sp_aylik_rapor(p_yil integer, p_ay integer)
     returns table (raporyili integer, raporayi integer, toplamrezervasyonsayisi bigint, ayliktoplamgelir numeric)
     language plpgsql
@@ -86,5 +82,3 @@ begin
                        and extract(month from islemtarihi) = p_ay), 0.00) as ayliktoplamgelir;
 end;
 $$;
-
-alter function sp_aylik_rapor(integer, integer) owner to postgres;

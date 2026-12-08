@@ -23,5 +23,3 @@ exception
         raise exception 'Check out işlemi sırasında hata oluştu bundan ötürü sistem eski haline döndürüldü. Hata: %', sqlerrm;
 end;
 $$;
-
-alter procedure sp_checkout_yap(integer, odemeyontemi) owner to postgres;
