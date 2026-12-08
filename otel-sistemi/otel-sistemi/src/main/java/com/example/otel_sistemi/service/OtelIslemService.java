@@ -55,9 +55,13 @@ public class OtelIslemService {
             throw new IllegalArgumentException("Geçersiz konaklama ID değeri.");
         }
 
-        String sql = "SELECT sp_konaklama_tutar_hesapla(?)";
+        String sql = "CALL public.pr_konaklama_tutar_hesapla(?, NULL)";
 
-        return jdbcTemplate.queryForObject(sql, BigDecimal.class, konaklamaId);
+        return jdbcTemplate.queryForObject(
+                sql,
+                (rs, rowNum) -> rs.getBigDecimal("p_toplam_tutar"),
+                konaklamaId
+        );
     }
 
     public List<AylikRaporDto> getAylikRapor(Integer yil, Integer ay) {
