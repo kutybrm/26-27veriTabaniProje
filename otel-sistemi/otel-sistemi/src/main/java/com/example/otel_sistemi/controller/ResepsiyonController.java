@@ -10,6 +10,8 @@ import com.example.otel_sistemi.service.ResepsiyonService.Hareket;
 import com.example.otel_sistemi.service.ResepsiyonService.MisafirSecenegi;
 import com.example.otel_sistemi.service.ResepsiyonService.RezervasyonIstegi;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,6 +49,12 @@ public class ResepsiyonController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Integer> rezervasyonOlustur(@RequestBody RezervasyonIstegi istek) {
         return Map.of("rezervasyonId", service.rezervasyonOlustur(istek));
+    }
+
+    @PostMapping("/rezervasyonlar/{id}/check-in")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Integer> checkIn(@PathVariable int id, @AuthenticationPrincipal Jwt jwt) {
+        return Map.of("konaklamaId", service.checkIn(id, Integer.parseInt(jwt.getSubject())));
     }
 
 }

@@ -27,6 +27,7 @@ public class ResepsiyonService {
     public record GunlukListe(LocalDate tarih, LocalDate bugun, List<Hareket> girisler, List<Hareket> cikislar) {}
     public record MisafirSecenegi(int id, String adSoyad) {}
     public record RezervasyonIstegi(Integer misafirId, Integer odaNumarasi, LocalDate giris, LocalDate cikis, Integer kisiSayisi) {}
+    private record GirisAdayi(String durum, String odaDurumu, boolean bugun, boolean odaDolu) {}
 
     public GunlukListe gunlukListe(LocalDate tarih) {
         LocalDate bugun = jdbc.queryForObject("SELECT CURRENT_DATE", LocalDate.class);
@@ -108,6 +109,52 @@ public class ResepsiyonService {
             }
             throw ex;
         }
+    }
+
+    @Transactional
+    public int checkIn(int rezervasyonId, int kullaniciId) {
+        int personelId = personelId(kullaniciId);
+
+        GirisAdayi aday = jdbc.query("""
+                SELECT r.durum::text AS durum, o.durum::text AS oda_durumu,
+                       r.giristarihi <= CURRENT_DATE AND r.cikistarihi > CURRENT_DATE AS bugun,
+                       EXISTS (
+                           SELECT 1 FROM public.konaklama k
+                           JOIN public.rezervasyon kr ON kr.rezervasyonid = k.rezervasyonid
+                           WHERE k.durum = 'Aktif' AND kr.odaid = r.odaid
+                       ) AS oda_dolu
+                FROM public.rezervasyon r
+                JOIN public.oda o ON o.odaid = r.odaid
+                WHERE r.rezervasyonid = ?
+                FOR UPDATE OF r, o
+                """, (rs, row) -> new GirisAdayi(rs.getString("durum"), rs.getString("oda_durumu"),
+                rs.getBoolean("bugun"), rs.getBoolean("oda_dolu")), rezervasyonId).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rezervasyon bulunamadı."));
+        if (!aday.bugun() || !List.of("Beklemede", "Onaylandi").contains(aday.durum())
+                || !"Bos".equals(aday.odaDurumu()) || aday.odaDolu()) {
+            throw cakisma("Giriş için rezervasyon tarihini, durumunu ve odanın boş olduğunu kontrol et.");
+        }
+
+        List<Integer> kimlikler = jdbc.queryForList("""
+                INSERT INTO public.konaklama (rezervasyonid, personelid)
+                VALUES (?, ?) ON CONFLICT (rezervasyonid) DO NOTHING
+                RETURNING konaklamaid
+                """, Integer.class, rezervasyonId, personelId);
+        if (kimlikler.isEmpty()) {
+            throw cakisma("Bu rezervasyon için zaten konaklama kaydı var.");
+        }
+        if ("Beklemede".equals(aday.durum())) {
+            jdbc.update("UPDATE public.rezervasyon SET durum = 'Onaylandi' WHERE rezervasyonid = ?", rezervasyonId);
+        }
+        return kimlikler.getFirst();
+    }
+
+    private int personelId(int kullaniciId) {
+        return jdbc.queryForList(
+                "SELECT personelid FROM public.personel WHERE kullaniciid = ?",
+                Integer.class, kullaniciId).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Bu kullanıcı için personel kaydı bulunamadı."));
     }
 
     private ResponseStatusException cakisma(String mesaj) {
