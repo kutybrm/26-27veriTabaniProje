@@ -4,6 +4,7 @@ import com.example.otel_sistemi.entity.SezonFiyati;
 import com.example.otel_sistemi.repository.SezonFiyatiRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -51,5 +52,20 @@ public class SezonFiyatiService {
         }
         return sezonFiyatiRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("SezonFiyati bulunamadı. ID: " + id));
+    }
+
+    @Transactional
+    public SezonFiyati guncelle(Integer id, SezonFiyati veri) {
+        if (veri == null) {
+            throw new IllegalArgumentException("Kayıt bilgileri boş olamaz.");
+        }
+        findById(id);
+        veri.setSezonfiyatiid(id);
+        return ekle(veri);
+    }
+
+    @Transactional
+    public void sil(Integer id) {
+        sezonFiyatiRepository.delete(findById(id));
     }
 }
