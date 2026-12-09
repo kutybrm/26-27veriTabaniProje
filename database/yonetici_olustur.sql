@@ -1,5 +1,4 @@
--- İlk yönetici için OTEL_YONETICI_EPOSTA ve OTEL_YONETICI_PAROLA
--- ortam değişkenlerini ayarlayıp bu dosyayı psql ile çalıştır.
+
 \set ON_ERROR_STOP on
 \getenv eposta OTEL_YONETICI_EPOSTA
 \getenv parola OTEL_YONETICI_PAROLA
