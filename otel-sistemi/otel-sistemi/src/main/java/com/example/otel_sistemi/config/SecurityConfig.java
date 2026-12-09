@@ -39,7 +39,6 @@ public class SecurityConfig {
     SecretKey jwtSecretKey(@Value("${otel.jwt.secret:}") String secret) {
         byte[] key;
         if (secret.isBlank()) {
-            // Local runs can start without configuring a persistent signing key.
             key = new byte[32];
             new SecureRandom().nextBytes(key);
         } else {

@@ -7,7 +7,7 @@ BEGIN
         SELECT 1
         FROM Rezervasyon
         WHERE OdaID = NEW.OdaID
-          AND RezervasyonID IS DISTINCT FROM NEW.RezervasyonID --burda is distincti ekledik ki != ile karşılaştırmada null çıkarsa işler bozulmasın.
+          AND RezervasyonID IS DISTINCT FROM NEW.RezervasyonID
           AND Durum IN ('Beklemede', 'Onaylandi')
           AND NEW.GirisTarihi < CikisTarihi
           AND NEW.CikisTarihi > GirisTarihi

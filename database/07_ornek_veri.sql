@@ -1,4 +1,3 @@
--- Yalnızca boş kurulumda isteğe bağlı örnek veri.
 BEGIN;
 SET LOCAL search_path TO public;
 
@@ -61,7 +60,6 @@ INSERT INTO odeme (konaklamaid, tutar, yontem, islemtarihi)
 SELECT konaklamaid, public.sp_konaklama_tutar_hesapla(konaklamaid), 'Nakit', gercekcikistarihi
 FROM konaklama;
 
--- Örnek konaklamaların temizlik sonrası durumu.
 UPDATE oda SET durum = 'Bos';
 
 INSERT INTO hizmet (ad, birimfiyat)

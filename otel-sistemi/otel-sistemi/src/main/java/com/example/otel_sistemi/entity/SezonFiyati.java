@@ -35,7 +35,6 @@ public class SezonFiyati {
     @Column(name = "gecelikfiyat", precision = 10, scale = 2, nullable = false)
     private BigDecimal gecelikfiyat;
 
-    // --- Getter & Setter Metotları ---
 
     public Integer getSezonfiyatiid() {
         return sezonfiyatiid;

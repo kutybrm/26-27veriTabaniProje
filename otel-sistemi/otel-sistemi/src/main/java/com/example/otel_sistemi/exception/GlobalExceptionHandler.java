@@ -132,10 +132,8 @@ public class GlobalExceptionHandler {
 
         String mesaj = "İşlem sırasında bir veritabanı kural hatası oluştu.";
 
-        // PostgreSQL'in RAISE EXCEPTION mesajını yakala
         if (ex.getSQLException() != null && ex.getSQLException().getMessage() != null) {
             String rawMessage = ex.getSQLException().getMessage();
-            // "HATA: " veya "ERROR: " sonrasındaki asıl mesajı al
             int hataIndex = rawMessage.indexOf("HATA:");
             if (hataIndex != -1) {
                 mesaj = rawMessage.substring(hataIndex + 5).split("\n")[0].trim();

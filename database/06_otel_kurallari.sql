@@ -135,7 +135,6 @@ BEGIN
     INSERT INTO public.islemlog (tabloadi, islemturu, aciklama)
     VALUES (TG_TABLE_NAME, TG_OP, v_aciklama);
 
-    -- AFTER tetikleyicisinde dönüş değeri kullanılmaz.
     RETURN NULL;
 END;
 $function$
@@ -156,12 +155,10 @@ BEGIN
     v_ay_baslangici := make_date(p_yil, p_ay, 1);
     v_sonraki_ay := (v_ay_baslangici + INTERVAL '1 month')::DATE;
 
-    -- Kapasite, toplam oda sayısının ayın gün sayısıyla çarpımıdır.
     SELECT COUNT(*) * (v_sonraki_ay - v_ay_baslangici)
     INTO p_toplam_oda_gecesi
     FROM oda;
 
-    -- Her oda ve gece ikilisini bir kez say.
     SELECT COUNT(DISTINCT (
         COALESCE(
             (
