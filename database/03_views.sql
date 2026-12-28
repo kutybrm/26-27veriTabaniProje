@@ -1,28 +1,33 @@
 BEGIN;
 SET LOCAL search_path TO public;
 
-create or replace view vw_gunluk_hareketlilik(misafir, telefonno, odanumarasi, islemturu, tarih) as
-SELECT (m.ad::text || ' '::text) || m.soyad::text AS misafir,
-       m.telefonno,
-       o.odanumarasi,
-       'Giriş Yapacak'::text                      AS islemturu,
-       r.giristarihi                              AS tarih
+CREATE OR REPLACE VIEW vw_gunluk_hareketlilik AS
+
+SELECT
+    m.ad || ' ' || m.soyad AS misafir,
+    m.telefonno,
+    o.odanumarasi,
+    'Giriş Yapacak' AS islemturu,
+    r.giristarihi AS tarih
 FROM rezervasyon r
-         JOIN misafir m ON r.misafirid = m.misafirid
-         JOIN oda o ON r.odaid = o.odaid
+JOIN misafir m ON r.misafirid = m.misafirid
+JOIN oda o ON r.odaid = o.odaid
 WHERE r.giristarihi = CURRENT_DATE
-  AND (r.durum <> ALL (ARRAY ['IptalEdildi'::rezervasyondurumu, 'NoShow'::rezervasyondurumu]))
+AND r.durum NOT IN ('IptalEdildi', 'NoShow')
+
 UNION ALL
-SELECT (m.ad::text || ' '::text) || m.soyad::text AS misafir,
-       m.telefonno,
-       o.odanumarasi,
-       'Çıkış Yapacak'::text                      AS islemturu,
-       r.cikistarihi                              AS tarih
+
+SELECT
+    m.ad || ' ' || m.soyad AS misafir,
+    m.telefonno,
+    o.odanumarasi,
+    'Çıkış Yapacak' AS islemturu,
+    r.cikistarihi AS tarih
 FROM rezervasyon r
-         JOIN misafir m ON r.misafirid = m.misafirid
-         JOIN oda o ON r.odaid = o.odaid
+JOIN misafir m ON r.misafirid = m.misafirid
+JOIN oda o ON r.odaid = o.odaid
 WHERE r.cikistarihi = CURRENT_DATE
-  AND (r.durum <> ALL (ARRAY ['IptalEdildi'::rezervasyondurumu, 'NoShow'::rezervasyondurumu]));
+AND r.durum NOT IN ('IptalEdildi', 'NoShow');
 
 create or replace view vw_oda_guncel_durum(odanumarasi, tipadi, odadurumu, sontemizliktarihi) as
 SELECT o.odanumarasi,
