@@ -31,7 +31,7 @@ public class ResepsiyonService {
     public record EklenenHizmet(int id, String ad, int adet, BigDecimal birimFiyat) {}
     public record Odeme(int id, BigDecimal tutar, String yontem, LocalDateTime tarih) {}
     public record Hesap(int konaklamaId, String durum, BigDecimal toplam,
-                        List<EklenenHizmet> hizmetler, List<Odeme> odemeler) {}
+                        BigDecimal kalan, BigDecimal iade, List<EklenenHizmet> hizmetler, List<Odeme> odemeler) {}
     private record GirisAdayi(String durum, String odaDurumu, boolean bugun, boolean odaDolu) {}
 
     public GunlukListe gunlukListe(LocalDate tarih) {
@@ -47,7 +47,7 @@ public class ResepsiyonService {
                 JOIN public.misafir m ON m.misafirid = r.misafirid
                 LEFT JOIN public.konaklama k ON k.rezervasyonid = r.rezervasyonid
                 WHERE (r.giristarihi = ? OR r.cikistarihi = ?)
-                  AND r.durum NOT IN ('IptalEdildi', 'NoShow')
+                  AND r.odemesonu IS NULL AND r.durum NOT IN ('IptalEdildi', 'NoShow')
                 ORDER BY o.odanumarasi, r.rezervasyonid
                 """, (rs, row) -> new Hareket(rs.getInt("rezervasyonid"),
                 rs.getObject("konaklamaid", Integer.class), rs.getInt("odanumarasi"),
@@ -130,7 +130,7 @@ public class ResepsiyonService {
                        ) AS oda_dolu
                 FROM public.rezervasyon r
                 JOIN public.oda o ON o.odaid = r.odaid
-                WHERE r.rezervasyonid = ?
+                WHERE r.rezervasyonid = ? AND r.odemesonu IS NULL
                 FOR UPDATE OF r, o
                 """, (rs, row) -> new GirisAdayi(rs.getString("durum"), rs.getString("oda_durumu"),
                 rs.getBoolean("bugun"), rs.getBoolean("oda_dolu")), rezervasyonId).stream().findFirst()
@@ -217,22 +217,28 @@ public class ResepsiyonService {
                 rs.getString("ad"), rs.getInt("adet"), rs.getBigDecimal("birimfiyat")), konaklamaId);
         List<Odeme> odemeler = jdbc.query("""
                 SELECT odemeid, tutar, yontem::text, islemtarihi
-                FROM public.odeme WHERE konaklamaid = ? ORDER BY odemeid
+                FROM public.odeme_hareketi JOIN public.konaklama USING (rezervasyonid)
+                WHERE konaklamaid = ? ORDER BY islemtarihi, odemeid
                 """, (rs, row) -> new Odeme(rs.getInt("odemeid"), rs.getBigDecimal("tutar"),
                 rs.getString("yontem"), rs.getObject("islemtarihi", LocalDateTime.class)), konaklamaId);
         BigDecimal toplam = "CikisYapildi".equals(durum) && !odemeler.isEmpty()
                 ? odemeler.stream().map(Odeme::tutar).reduce(BigDecimal.ZERO, BigDecimal::add)
                 : jdbc.queryForObject("CALL public.pr_konaklama_tutar_hesapla(?, NULL)",
                         (rs, row) -> rs.getBigDecimal("p_toplam_tutar"), konaklamaId);
-        return new Hesap(konaklamaId, durum, toplam, hizmetler, odemeler);
+        BigDecimal fark = toplam.subtract(odemeler.stream().map(Odeme::tutar)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
+        return new Hesap(konaklamaId, durum, toplam, fark.max(BigDecimal.ZERO),
+                fark.negate().max(BigDecimal.ZERO), hizmetler, odemeler);
     }
 
     @Transactional
     public Hesap checkOut(int konaklamaId, String yontem) {
-        if (yontem == null || !List.of("Nakit", "KrediKarti", "Havale").contains(yontem)) {
+        aktifKonaklamayiKilitle(konaklamaId);
+        if (hesap(konaklamaId).kalan().signum() == 0) {
+            yontem = null;
+        } else if (yontem == null || !List.of("Nakit", "KrediKarti", "Havale").contains(yontem)) {
             throw new IllegalArgumentException("Geçerli bir ödeme yöntemi seçilmelidir.");
         }
-        aktifKonaklamayiKilitle(konaklamaId);
         Boolean odemeVar = jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM public.odeme WHERE konaklamaid = ?)",
                 Boolean.class, konaklamaId);

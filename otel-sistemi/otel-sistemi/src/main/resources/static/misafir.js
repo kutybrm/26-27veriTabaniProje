@@ -43,6 +43,7 @@ async function istek(url, body) {
 function cikis() {
     token = undefined;
     el('rezDetay').close();
+    el('demoOdeme').close();
     el('olanaklar').replaceChildren();
     el('panel').hidden = true;
     el('hesap').hidden = false;
@@ -104,16 +105,17 @@ async function paneliYenile() {
     if (!gecmis.length) satir('gecmis', 'Tamamlanmış konaklama yok.');
     for (const r of rezervasyonlar) {
         const li = satir('rezervasyonlar', `Oda ${r.odaNumarasi}`,
-            `${tarihAraligi(r.giris, r.cikis)} · ${durumAdlari[r.durum] ?? r.durum}`);
+            `${tarihAraligi(r.giris, r.cikis)} · ${durumAdlari[r.durum] ?? r.durum} · ${odemeDurumu(r)}`);
         aksiyon(li, 'Ayrıntı', async () => {
             const detay = await istek(`/api/misafir/rezervasyonlar/${r.id}`);
             if (token && li.isConnected && !el('rezervasyonBolumu').hidden && !el('rezDetay').open) {
                 rezervasyonGoster(detay, li.querySelector('button'));
             }
         });
+        if (r.odemeSonu) aksiyon(li, 'Ödemeye dön', () => demoGoster(r));
         if (['Beklemede', 'Onaylandi'].includes(r.durum)) {
             aksiyon(li, 'İptal et', async () => {
-                if (!window.confirm('Rezervasyon iptal edilsin mi?')) return;
+                if (!window.confirm(r.onlineTutar ? para.format(r.onlineTutar) + ' iade edilerek rezervasyon iptal edilsin mi?' : 'Rezervasyon iptal edilsin mi?')) return;
                 await istek(`/api/misafir/rezervasyonlar/${r.id}/iptal`, {});
                 await paneliYenile();
                 mesaj('Rezervasyon iptal edildi.');
@@ -311,15 +313,26 @@ function fiyatGoster(oda, veri, ozet, kaynak) {
     }));
     el('odaToplami').textContent = para.format(ozet.toplam);
     el('ozetMesaj').textContent = '';
+    el('otelde').checked = true;
+    const tercih = el('odemeSecimi');
+    tercih.onchange = () => {
+        const online = el('online').checked;
+        onay.textContent = online ? 'Ödemeye geç' : 'Rezervasyonu onayla';
+        el('odemeBilgi').textContent = online
+            ? 'Demo ödeme için oda 30 dakika ayrılır. Ödeme başarısız olursa oda serbest kalır.'
+            : 'Çıkışta konaklama ve ek hizmetleri resepsiyonda ödeyin.';
+    };
+    tercih.onchange();
     onay.disabled = false;
     kapat.onclick = () => pencere.close();
     pencere.oncancel = event => { if (kapat.disabled) event.preventDefault(); };
     pencere.onclose = () => kaynak.focus();
     onay.onclick = async () => {
-        onay.disabled = kapat.disabled = true;
+        let kayit;
+        onay.disabled = kapat.disabled = tercih.disabled = true;
         el('ozetMesaj').textContent = 'Rezervasyon kaydediliyor…';
         try {
-            await istek('/api/misafir/rezervasyonlar', {...veri, beklenenToplam: ozet.toplam});
+            kayit = await istek('/api/misafir/rezervasyonlar', {...veri, beklenenToplam: ozet.toplam, online: el('online').checked});
         } catch (hata) {
             if (hata.status === 401) {
                 pencere.close();
@@ -330,14 +343,15 @@ function fiyatGoster(oda, veri, ozet, kaynak) {
             }
             return;
         } finally {
-            kapat.disabled = false;
+            tercih.disabled = kapat.disabled = false;
         }
         pencere.close();
         el('odalar').replaceChildren();
         bolumAc('rezervasyonBolumu');
         await calistir(null, async () => {
             await paneliYenile();
-            mesaj('Rezervasyon oluşturuldu.');
+            if (kayit.odemeSonu) demoGoster(kayit);
+            else mesaj('Rezervasyon oluşturuldu. Ödemeyi otelde yapabilirsiniz.');
         });
     };
     pencere.showModal();
@@ -360,7 +374,10 @@ function rezervasyonGoster(r, kaynak) {
         ['Konaklama', gece + ' gece'], ['Misafir sayısı', r.kisiSayisi + ' kişi'],
         ['Rezervasyon sahibi', r.misafir], ['Kat', r.kat === 0 ? 'Zemin' : r.kat + '. kat'],
         ['Oluşturulma', tarihSaat.format(new Date(r.olusturma))],
-        ['Ödenen tutar', r.odenen == null ? 'Ödeme kaydı yok' : para.format(r.odenen)]
+        ['Ödeme', odemeDurumu(r)],
+        ...(r.onlineTutar ? [['Online ödeme', para.format(r.onlineTutar)]] : []),
+        ...(r.iade ? [['İade', para.format(r.iade)]] : []),
+        ['Net ödenen', r.odenen == null ? 'Ödeme kaydı yok' : para.format(r.odenen)]
     ];
     el('detayAlanlar').replaceChildren(...alanlar.map(([ad,deger]) => {
         const grup = document.createElement('div');
@@ -424,4 +441,62 @@ async function olanaklariGetir() {
         kart.append(simge, baslik, bilgi, fiyat);
         liste.append(kart);
     }
+}
+
+function odemeDurumu(r) {
+    if (r.odemeSonu) return 'Online ödeme bekleniyor';
+    if (r.iade) return r.iade === r.onlineTutar ? 'İade edildi' : 'Kısmi iade';
+    if (r.onlineTutar) return 'Online ödendi';
+    if (r.odenen != null) return 'Otelde ödendi';
+    return ['IptalEdildi','NoShow'].includes(r.durum) ? 'Ödeme yok' : 'Otelde öde';
+}
+
+function demoGoster(r) {
+    const d = el('demoOdeme');
+    const onay = el('demoOnay'), red = el('demoRed'), kapat = el('demoKapat');
+    el('demoOda').textContent = 'Oda ' + r.odaNumarasi + ' · ' + tarihAraligi(r.giris, r.cikis);
+    el('demoTutar').textContent = para.format(r.odemeTeklifi);
+    el('demoMesaj').textContent = '';
+    onay.disabled = red.disabled = kapat.disabled = false;
+    kapat.textContent = 'Daha sonra öde';
+    function saat() {
+        const sn = Math.max(0, Math.ceil((Date.parse(r.odemeSonu) - Date.now()) / 1000));
+        el('demoSure').textContent = sn
+            ? 'Kalan süre · ' + Math.floor(sn / 60) + ':' + String(sn % 60).padStart(2,'0')
+            : 'Süre doldu. Lütfen yeniden oda arayın.';
+        if (!sn) {
+            onay.disabled = red.disabled = true;
+            kapat.textContent = 'Kapat';
+        }
+    }
+    saat();
+    const timer = setInterval(saat, 1000);
+    d.onclose = () => {
+        clearInterval(timer);
+        if (token && (Date.parse(r.odemeSonu) <= Date.now() || el('demoMesaj').textContent)) {
+            calistir(null, paneliYenile);
+        }
+    };
+    d.oncancel = e => { if (kapat.disabled) e.preventDefault(); };
+    kapat.onclick = () => d.close();
+    async function tamamla(basarili) {
+        onay.disabled = red.disabled = kapat.disabled = true;
+        try {
+            await istek('/api/misafir/rezervasyonlar/' + r.id + '/demo-odeme', {basarili});
+        } catch (hata) {
+            el('demoMesaj').textContent = hata.message + ' Rezervasyonlarınızı kontrol edin.';
+            kapat.disabled = false;
+            kapat.textContent = 'Kapat';
+            return;
+        }
+        d.close();
+        await calistir(null, async () => {
+            await paneliYenile();
+            mesaj(basarili ? 'Demo ödeme alındı. Rezervasyonunuz onaylandı.'
+                : 'Demo ödeme başarısız oldu. Rezervasyon iptal edildi ve oda serbest bırakıldı.');
+        });
+    }
+    onay.onclick = () => tamamla(true);
+    red.onclick = () => tamamla(false);
+    d.showModal();
 }

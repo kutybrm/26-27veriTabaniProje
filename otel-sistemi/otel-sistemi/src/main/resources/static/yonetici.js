@@ -430,7 +430,7 @@ el('yeni').addEventListener('click', () => calistir(null, () => formAc()));
 el('vazgec').addEventListener('click', () => { el('kayitForm').hidden = true; });
 el('cikis').addEventListener('click', () => { cikis(); mesaj('Oturum kapatıldı.'); });
 
-const turMetni = {Nakit:'Nakit', KrediKarti:'Kredi kartı', Havale:'Havale',
+const turMetni = {Online:'Online (demo)', Iade:'Online iade', Nakit:'Nakit', KrediKarti:'Kredi kartı', Havale:'Havale',
     Tamamlandi:'Tamamlandı', DevamEdiyor:'Devam ediyor', Bekliyor:'Bekliyor'};
 
 el('aySatis').onclick=()=>calistir(el('aySatis'),async ()=>{
@@ -448,7 +448,7 @@ function odemeGoster(r) {
     d.querySelector('p').innerText=[
         'Ödeme #'+r.id+' · '+zaman(r.tarih),
         r.ad+' · Oda '+r.oda,
-        'Rezervasyon #'+r.rezervasyonid+' · Konaklama #'+r.konaklamaid,
+        'Rezervasyon #'+r.rezervasyonid+(r.konaklamaid ? ' · Konaklama #'+r.konaklamaid : ''),
         'Giriş '+zaman(r.giris)+' · Çıkış '+zaman(r.cikis),
         'Ek hizmetler · '+(r.hizmet||'Yok'),
         turMetni[r.yontem]+' · '+para.format(r.tutar)
@@ -493,7 +493,7 @@ async function dokumGetir(satis) {
         throw err;
     }
     oda.append(new Option('Tüm odalar',''),...[...new Set(liste.map(r=>r.oda))].sort((a,b)=>a-b).map(n=>new Option(n,n)));
-    tur.append(new Option('Tümü',''),...(satis?['Nakit','KrediKarti','Havale']:['Tamamlandi','DevamEdiyor','Bekliyor'])
+    tur.append(new Option('Tümü',''),...(satis?['Nakit','KrediKarti','Havale','Online','Iade']:['Tamamlandi','DevamEdiyor','Bekliyor'])
         .map(t=>new Option(turMetni[t],t)));
     function goster() {
         const secim=liste.filter(r=>(!ilk.value||r.tarih.slice(0,10)>=ilk.value)

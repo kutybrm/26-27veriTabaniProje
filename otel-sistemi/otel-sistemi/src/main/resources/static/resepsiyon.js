@@ -212,13 +212,19 @@ function hesabiGoster(yeni) {
         satir('ekHizmetler', h.ad, `${h.adet} × ${para.format(h.birimFiyat)}`);
     }
     for (const o of hesap.odemeler) {
-        const yontem = o.yontem === 'KrediKarti' ? 'Kart' : o.yontem;
+        const yontem = ({KrediKarti:'Kart', Online:'Online (demo)', Iade:'İade'})[o.yontem] ?? o.yontem;
         satir('odemeler', para.format(o.tutar), `${yontem} · ${o.tarih.replace('T', ' ').slice(0, 16)}`);
     }
     if (!hesap.hizmetler.length) satir('ekHizmetler', 'Ek hizmet kaydı yok.');
     if (!hesap.odemeler.length) satir('odemeler', 'Ödeme kaydı yok.');
     el('hizmetForm').hidden = hesap.durum !== 'Aktif' || !el('hizmetForm').elements.hizmetId.options.length;
-    el('odemeForm').hidden = hesap.durum !== 'Aktif' || hesap.odemeler.length > 0;
+    const form = el('odemeForm');
+    form.hidden = hesap.durum !== 'Aktif' || hesap.odemeler.some(o => !['Online','Iade'].includes(o.yontem));
+    form.elements.yontem.disabled = form.querySelector('label').hidden = !hesap.kalan;
+    form.querySelector('button').textContent = hesap.kalan ? 'Ödemeyi kaydet ve çıkışı tamamla'
+        : hesap.iade ? 'İade et ve çıkışı tamamla' : 'Çıkışı tamamla';
+    if (!form.hidden) el('toplam').textContent += hesap.iade
+        ? ' · Demo iadesi ' + para.format(hesap.iade) : ' · Kalan ' + para.format(hesap.kalan);
 }
 
 function form(id, islem) {
@@ -274,11 +280,14 @@ form('hizmetForm', async ({hizmetId, adet}) => {
 });
 
 form('odemeForm', async ({yontem}) => {
-    if (!window.confirm(para.format(hesap.toplam) + ' tutarındaki ödeme kaydedilsin mi?')) return;
+    const soru = hesap.kalan ? para.format(hesap.kalan) + ' tahsil edilerek çıkış yapılsın mı?'
+        : hesap.iade ? para.format(hesap.iade) + ' iade edilerek çıkış yapılsın mı?'
+        : 'Bakiye yok. Çıkış yapılsın mı?';
+    if (!window.confirm(soru)) return;
     const yeni = await istek(`/api/resepsiyon/konaklamalar/${hesap.konaklamaId}/check-out`, {yontem});
     hesabiGoster(yeni);
     await yenile();
-    mesaj('Ödeme kaydedildi ve check-out tamamlandı.');
+    mesaj('Çıkış tamamlandı.');
 });
 
 el('hesapKapat').addEventListener('click', () => {

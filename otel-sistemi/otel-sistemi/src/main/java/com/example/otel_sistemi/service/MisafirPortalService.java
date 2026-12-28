@@ -26,10 +26,11 @@ public class MisafirPortalService {
             SELECT r.rezervasyonid, o.odanumarasi, r.giristarihi, r.cikistarihi,
                    r.kisisayisi, r.durum::text, o.kat, t.tipadi, r.olusturmatarihi,
                    m.ad || ' ' || m.soyad AS misafir,
-                   (SELECT SUM(p.tutar) FROM public.odeme p
-                    JOIN public.konaklama k ON k.konaklamaid = p.konaklamaid
-                    WHERE k.rezervasyonid = r.rezervasyonid) AS odenen
+                   r.odemesonu, r.odemeteklifi, d.tutar AS online, d.iade,
+                   (SELECT SUM(p.tutar) FROM public.odeme_hareketi p
+                    WHERE p.rezervasyonid = r.rezervasyonid) AS odenen
             FROM public.rezervasyon r
+            LEFT JOIN public.demo_odeme d USING (rezervasyonid)
             JOIN public.misafir m ON m.misafirid = r.misafirid
             JOIN public.oda o ON o.odaid = r.odaid
             JOIN public.odatipi t ON t.tipid = o.tipid
@@ -42,7 +43,9 @@ public class MisafirPortalService {
                     rs.getObject("cikistarihi", LocalDate.class),
                     rs.getInt("kisisayisi"), rs.getString("durum"),
                     rs.getInt("kat"), rs.getString("tipadi"), rs.getString("misafir"),
-                    rs.getObject("olusturmatarihi", LocalDateTime.class), rs.getBigDecimal("odenen"));
+                    rs.getObject("olusturmatarihi", LocalDateTime.class), rs.getBigDecimal("odenen"),
+                    rs.getObject("odemesonu", java.time.OffsetDateTime.class), rs.getBigDecimal("odemeteklifi"),
+                    rs.getBigDecimal("online"), rs.getBigDecimal("iade"));
 
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
@@ -55,12 +58,14 @@ public class MisafirPortalService {
     public record Kayit(String eposta, String sifre, String ad, String soyad, String telefon,
                        String tcNo, String pasaportNo, LocalDate dogumTarihi) {}
     public record YeniRezervasyon(Integer odaNumarasi, LocalDate giris, LocalDate cikis,
-                                  Integer kisiSayisi, BigDecimal beklenenToplam) {}
+                                  Integer kisiSayisi, BigDecimal beklenenToplam, Boolean online) {}
     public record FiyatKalemi(String tarife, long gece, BigDecimal fiyat, BigDecimal tutar) {}
     public record FiyatOzeti(long gece, List<FiyatKalemi> kalemler, BigDecimal toplam) {}
     public record RezervasyonOzeti(int id, int odaNumarasi, LocalDate giris, LocalDate cikis,
                                   int kisiSayisi, String durum, int kat, String odaTipi, String misafir,
-                                  LocalDateTime olusturma, java.math.BigDecimal odenen) {}
+                                  LocalDateTime olusturma, BigDecimal odenen,
+                                  java.time.OffsetDateTime odemeSonu, BigDecimal odemeTeklifi,
+                                  BigDecimal onlineTutar, BigDecimal iade) {}
     public record Olanak(String ad, String aciklama, java.math.BigDecimal fiyat) {}
     public record OdaTipiOzeti(int id, String ad, int kapasite, java.math.BigDecimal fiyat, String aciklama) {}
     public record KonaklamaOzeti(int rezervasyonId, int odaNumarasi, LocalDateTime giris,
@@ -154,22 +159,25 @@ public class MisafirPortalService {
     @Transactional
     public RezervasyonOzeti rezervasyonOlustur(int kullaniciId, YeniRezervasyon istek) {
         FiyatOzeti ozet = fiyatOzeti(istek);
-        if (istek.beklenenToplam() != null && ozet.toplam().compareTo(istek.beklenenToplam()) != 0) {
+        boolean online = Boolean.TRUE.equals(istek.online());
+        if ((online && (istek.beklenenToplam() == null || ozet.toplam().signum() <= 0))
+                || (istek.beklenenToplam() != null && ozet.toplam().compareTo(istek.beklenenToplam()) != 0)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Fiyat değişti. Lütfen özeti yeniden açın.");
         }
         List<Integer> ids;
         try {
             ids = jdbc.queryForList("""
                     INSERT INTO public.rezervasyon
-                        (misafirid, odaid, giristarihi, cikistarihi, kisisayisi, durum)
-                    SELECT m.misafirid, o.odaid, ?, ?, ?, 'Beklemede'
+                        (misafirid, odaid, giristarihi, cikistarihi, kisisayisi, durum, odemesonu, odemeteklifi)
+                    SELECT m.misafirid, o.odaid, ?, ?, ?, 'Beklemede',
+                           CASE WHEN ? THEN CURRENT_TIMESTAMP + interval '30 minutes' END, ?
                     FROM public.misafir m
                     JOIN public.oda o ON o.odanumarasi = ?
                     JOIN public.odatipi t ON t.tipid = o.tipid
                     WHERE m.kullaniciid = ? AND o.durum <> 'Bakimda' AND t.kapasite >= ?
                     RETURNING rezervasyonid
                     """, Integer.class, istek.giris(), istek.cikis(), istek.kisiSayisi(),
-                    istek.odaNumarasi(), kullaniciId, istek.kisiSayisi());
+                    online, online ? ozet.toplam() : null, istek.odaNumarasi(), kullaniciId, istek.kisiSayisi());
         } catch (DataAccessException ex) {
             if (ex.getMostSpecificCause() instanceof SQLException sql
                     && ("23P01".equals(sql.getSQLState())
@@ -183,6 +191,37 @@ public class MisafirPortalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Misafir profili veya uygun oda bulunamadı.");
         }
         return rezervasyon(kullaniciId, ids.getFirst());
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 10000)
+    public void suresiDolanlariBirak() {
+        jdbc.update("""
+                UPDATE public.rezervasyon SET durum = 'IptalEdildi'
+                WHERE odemesonu <= CURRENT_TIMESTAMP AND durum = 'Beklemede'
+                """);
+    }
+
+    @Transactional
+    public RezervasyonOzeti demoOdeme(int kullaniciId, int id, boolean basarili) {
+        // Tek atomik geçiş aynı isteğin ikinci kez işlenmesini önler.
+        int satir = jdbc.update("""
+                UPDATE public.rezervasyon r SET odemesonu = NULL,
+                    durum = CAST(? AS public.rezervasyondurumu)
+                FROM public.misafir m
+                WHERE m.misafirid = r.misafirid AND m.kullaniciid = ? AND r.rezervasyonid = ?
+                    AND r.durum = 'Beklemede' AND r.odemesonu > clock_timestamp()
+                    AND NOT EXISTS (SELECT 1 FROM public.konaklama k WHERE k.rezervasyonid = r.rezervasyonid)
+                """, basarili ? "Onaylandi" : "IptalEdildi", kullaniciId, id);
+        if (satir == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ödeme süresi doldu veya işlem kapandı.");
+        }
+        if (basarili) {
+            jdbc.update("""
+                    INSERT INTO public.demo_odeme (rezervasyonid, tutar)
+                    SELECT rezervasyonid, odemeteklifi FROM public.rezervasyon WHERE rezervasyonid = ?
+                    """, id);
+        }
+        return rezervasyon(kullaniciId, id);
     }
 
     @Transactional

@@ -68,7 +68,8 @@ public class PortalController {
                    (SELECT string_agg(h.ad || ' × ' || s.adet || ' (' || s.birimfiyat*s.adet || ' TL)', ', ')
                     FROM konaklamahizmeti s JOIN hizmet h USING (hizmetid)
                     WHERE s.konaklamaid=k.konaklamaid) AS hizmet
-            FROM odeme p JOIN konaklama k USING (konaklamaid) JOIN rezervasyon r USING (rezervasyonid)
+            FROM odeme_hareketi p JOIN rezervasyon r USING (rezervasyonid)
+            LEFT JOIN konaklama k USING (rezervasyonid)
             JOIN oda o USING (odaid) JOIN misafir m USING (misafirid)
             ORDER BY p.islemtarihi DESC, p.odemeid DESC
             """);

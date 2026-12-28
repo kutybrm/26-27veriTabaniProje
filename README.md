@@ -30,6 +30,21 @@ Hazır oda, misafir ve rezervasyon kayıtlarıyla denemek için boş şemada [ö
 psql -h localhost -U postgres -d otel_proje -v ON_ERROR_STOP=1 -f database/07_ornek_veri.sql
 ```
 
+Daha önce 08 sürümüne kadar kurulmuş bir veritabanında uygulamayı yeniden başlatmadan önce yalnızca ödeme güncellemesini çalıştırın.
+
+```sh
+psql -h localhost -U postgres -d otel_proje -v ON_ERROR_STOP=1 -f database/09_demo_odeme.sql
+```
+
+#### Demo ödemeyi deneme
+
+Kart bilgisi alınmaz ve para transferi yapılmaz. Demo işlemleri yerel satış listesine ve aylık ciroya dahildir.
+
+1. Misafir olarak bugünden yarına boş bir oda seçin. Özette **Otelde öde** çıkışta tahsilat yapar. **Online öde** odayı 30 dakika ayırır ve sunucunun hesapladığı oda tutarını sabitler.
+2. **Daha sonra öde** ile pencereyi kapatıp rezervasyon listesinden **Ödemeye dön** seçeneğini deneyin. Başarısız ödeme odayı serbest bırakır. Süresi dolan işlemler en geç bir sonraki 10 saniyelik kontrolde iptal edilir.
+3. Ödemeyi onaylayıp resepsiyondan giriş yapın. Bir gecelik tutar değişmediyse kalan sıfırdır. Ek hizmet eklediğinizde yalnızca fark tahsil edilir. Çıkışta fiilî gece sayısı ve geçerli tarifeler esas alınır. Fazla ödeme otomatik iade edilir.
+4. Giriş öncesi iptal edilen online rezervasyonun tamamı iade edilir. Yönetici panelinde **Satışlar ve ödemeler** altında **Online (demo)** ve **Online iade** filtrelerini kontrol edin. İade, yapıldığı ayda eksi tutar olarak görünür.
+
 ### 2. Yönetici Hesabı
 
 Örnek e-posta adresini değiştirin. Yönetici parolası en az 8 karakter, en fazla 72 bayt olmalı.

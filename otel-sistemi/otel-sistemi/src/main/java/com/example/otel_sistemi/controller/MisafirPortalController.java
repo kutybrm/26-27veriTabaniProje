@@ -55,6 +55,15 @@ public class MisafirPortalController {
         return service.rezervasyonOlustur(Integer.parseInt(jwt.getSubject()), istek);
     }
 
+    public record DemoOdeme(Boolean basarili) {}
+
+    @PostMapping("/rezervasyonlar/{id}/demo-odeme")
+    public RezervasyonOzeti ode(@AuthenticationPrincipal Jwt jwt, @PathVariable int id,
+                                @RequestBody DemoOdeme istek) {
+        if (istek.basarili() == null) throw new IllegalArgumentException("Demo sonucunu seçin.");
+        return service.demoOdeme(Integer.parseInt(jwt.getSubject()), id, istek.basarili());
+    }
+
     @PostMapping("/rezervasyonlar/{id}/iptal")
     public RezervasyonOzeti iptal(@AuthenticationPrincipal Jwt jwt, @PathVariable int id) {
         return service.rezervasyonIptal(Integer.parseInt(jwt.getSubject()), id);

@@ -94,11 +94,29 @@
     <div id="fiyatSatirlari"></div>
     <div class="oda-toplami">Oda toplamı <strong id="odaToplami"></strong></div>
     <p class="ikincil-metin">Bu tutar seçtiğiniz tarihler içindir. Ek hizmetler ayrıca ücretlendirilir.</p>
+    <fieldset id="odemeSecimi">
+        <legend>Ödeme tercihi</legend>
+        <label><input type="radio" name="odeme" id="otelde" checked> Otelde öde</label>
+        <label><input type="radio" name="odeme" id="online"> Online öde</label>
+    </fieldset>
+    <p id="odemeBilgi" class="ikincil-metin"></p>
     <p role="status" id="ozetMesaj"></p>
     <div class="ozet-dugmeler">
         <button class="ikincil" id="ozetKapat" autofocus>Vazgeç</button>
         <button class="birincil" id="ozetOnay">Rezervasyonu onayla</button>
     </div>
+</dialog>
+<dialog id="demoOdeme" aria-labelledby="demoBaslik">
+    <span class="demo-rozet">DEMO</span>
+    <h2 id="demoBaslik">Online ödeme</h2>
+    <p id="demoOda"></p>
+    <div class="oda-toplami">Şimdi ödenecek <strong id="demoTutar"></strong></div>
+    <p id="demoSure"></p>
+    <p class="ikincil-metin">Kart bilgisi gerekmez. Gerçek para çekilmez. Rezervasyonu iptal ederseniz ödemenin tamamı iade edilir.</p>
+    <p role="status" id="demoMesaj"></p>
+    <button class="birincil" id="demoOnay">Demo ödemeyi onayla</button>
+    <button class="ikincil" id="demoRed">Başarısız ödemeyi dene</button>
+    <button class="ikincil" id="demoKapat">Daha sonra öde</button>
 </dialog>
 </body>
 </html>
