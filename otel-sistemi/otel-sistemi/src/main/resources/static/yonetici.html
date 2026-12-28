@@ -6,13 +6,12 @@
     <title>Yönetici paneli</title>
     <link rel="stylesheet" href="/otel.css">
     <link rel="stylesheet" href="/yonetici.css">
-    <script src="/yonetici.js" defer></script>
+    <script src="/portal.js" defer></script><script src="/yonetici.js" defer></script>
 </head>
 <body>
-<main id="girisBolumu" class="giris-sayfasi">
+<main id="girisBolumu" class="sahil">
     <section class="giris-karti" aria-labelledby="girisBaslik">
-        <h1 id="girisBaslik">Otel yönetimi</h1>
-        <a class="ana-baglanti" href="/">Ana menü</a>
+        <div class="imza"><svg width="56" height="44" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 27a12 12 0 0 1 24 0M4 29Q10 25 16 29T28 29T40 29T52 29M8 35Q12 33 18 35T30 35T42 35L48 34M18 41h20"/><path transform="rotate(-90 28 27)" d="M28 11V1"/><path transform="rotate(-75 28 27)" d="M28 11V5"/><path transform="rotate(-60 28 27)" d="M28 11V1"/><path transform="rotate(-45 28 27)" d="M28 11V5"/><path transform="rotate(-30 28 27)" d="M28 11V1"/><path transform="rotate(-15 28 27)" d="M28 11V5"/><path transform="rotate(0 28 27)" d="M28 11V1"/><path transform="rotate(15 28 27)" d="M28 11V5"/><path transform="rotate(30 28 27)" d="M28 11V1"/><path transform="rotate(45 28 27)" d="M28 11V5"/><path transform="rotate(60 28 27)" d="M28 11V1"/><path transform="rotate(75 28 27)" d="M28 11V5"/><path transform="rotate(90 28 27)" d="M28 11V1"/></svg> LİMAN OTEL</div><a class="ana-baglanti" href="/">← Ana menü</a><h1 id="girisBaslik">Yönetici girişi</h1>
         <p id="girisMesaj" role="status" aria-live="polite"></p>
         <form id="giris">
             <label>E-posta <input name="eposta" type="email" required autocomplete="username"></label>
@@ -23,14 +22,18 @@
 </main>
 <div id="panel" class="uygulama" hidden>
     <aside class="yan-menu">
-        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Otel yönetimi</a>
+        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Liman Otel<small>Yönetici</small></a>
         <nav aria-label="Yönetim bölümleri" id="bolumler">
             <button type="button" data-bolum="rapor" aria-current="page">Aylık rapor</button>
+            <button type="button" data-bolum="satis">Satışlar ve ödemeler</button>
+            <button type="button" data-bolum="temizlik">Temizlik geçmişi</button>
             <button type="button" data-bolum="oda">Odalar</button>
             <button type="button" data-bolum="tip">Oda tipleri</button>
             <button type="button" data-bolum="sezon">Sezon fiyatları</button>
             <button type="button" data-bolum="hizmet">Ek hizmetler</button>
             <button type="button" data-bolum="personel">Personel</button>
+            <button type="button" data-bolum="odaKayit">Oda geçmişi</button>
+            <button type="button" data-bolum="hesaplar">Kullanıcılar</button>
             <button type="button" data-bolum="log">İşlem geçmişi</button>
         </nav>
         <button id="cikis" type="button" class="cikis">Oturumu kapat</button>
@@ -56,7 +59,39 @@
                           aria-describedby="raporAciklama"></progress>
                 <p id="raporAciklama"><strong id="doluGece"></strong> dolu oda-gecesi
                     / <span id="toplamGece"></span> toplam</p>
+                <button id="aySatis" class="ikincil">Ayın ödemelerini incele →</button>
             </div>
+        </section>
+        <section id="dokum" hidden>
+            <h1 id="dokumBaslik"></h1>
+            <details id="ekKayit" hidden>
+                <summary>Yeni kayıt</summary>
+                <form id="ekForm" class="filtre">
+                    <label>Oda<select name="odaid" required></select></label>
+                    <div id="temizlikAlan">
+                        <label>Personel<select name="personelid" required></select></label>
+                        <label>Tarih<input name="temizliktarihi" type="date" required></label>
+                        <label>Durum<select name="durum"><option value="Bekliyor">Bekliyor</option><option value="DevamEdiyor">Devam ediyor</option><option value="Tamamlandi">Tamamlandı</option></select></label>
+                    </div>
+                    <div id="odaAlan">
+                        <label>Konaklama<select name="konaklamaid" required></select></label>
+                        <label>Başlangıç<input type="datetime-local" step="any" name="baslangictarihi" required></label>
+                        <label>Bitiş<input type="datetime-local" step="any" name="bitistarihi" required></label>
+                    </div>
+                    <button class="birincil">Kaydet</button>
+                </form>
+            </details>
+            <label id="kayitAra" hidden>Listede ara<input type="search" id="aranan"></label>
+            <form class="filtre" id="filtre">
+                <label>Başlangıç<input type="date" name="ilk"></label>
+                <label>Bitiş<input type="date" name="son"></label>
+                <label>Oda<select name="oda"></select></label>
+                <label><span id="turAdi"></span><select name="tur"></select></label>
+                <button type="reset" class="ikincil">Temizle</button>
+            </form>
+            <div class="ozet" aria-live="polite"><span id="adet"></span><strong id="tutar"></strong></div>
+            <div class="tablo-kapsayici" id="dokumListe"></div>
+            <dialog id="ayrinti"><h2>Ödeme ayrıntısı</h2><p></p><form method="dialog"><button class="birincil">Kapat</button></form></dialog>
         </section>
         <section id="log" hidden aria-labelledby="logBaslik">
             <header class="bolum-basligi"><h1 id="logBaslik">İşlem geçmişi</h1></header>

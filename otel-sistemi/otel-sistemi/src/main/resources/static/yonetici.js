@@ -99,6 +99,10 @@ function cikis() {
     el('girisBolumu').hidden = false;
     el('raporSonuc').hidden = true;
     el('odaArama').value = '';
+    el('dokumListe').replaceChildren();
+    el('ayrinti').close();
+    el('ayrinti').querySelector('p').textContent='';
+    el('filtre').oninput=el('filtre').onreset=el('aranan').oninput=null;
     el('odaTablosu').querySelectorAll('tbody').forEach(grup => grup.remove());
     for (const id of ['kayitlar', 'logListesi', 'alanlar', 'doluGece', 'toplamGece', 'doluluk', 'gelir']) {
         el(id).replaceChildren();
@@ -152,11 +156,13 @@ async function bolumAc(bolum = etkinBolum) {
     el('odaTablosu').querySelectorAll('tbody').forEach(grup => grup.remove());
     el('odaListeMesaj').hidden = true;
     el('rapor').hidden = bolum !== 'rapor';
-    el('yonetim').hidden = ['rapor', 'log'].includes(bolum);
+    el('dokum').hidden = !['satis','temizlik','hesaplar','odaKayit'].includes(bolum);
+    el('yonetim').hidden = !el('dokum').hidden || ['rapor', 'log'].includes(bolum);
     el('log').hidden = bolum !== 'log';
     el('odaAramaAlani').hidden = bolum !== 'oda';
     el('odaTablosuAlani').hidden = bolum !== 'oda';
     el('kayitlar').hidden = bolum === 'oda';
+    if (!el('dokum').hidden) return dokumGetir(bolum === 'satis');
     if (bolum === 'rapor') return;
     if (bolum === 'log') {
         await loglariGoster();
@@ -390,6 +396,7 @@ async function raporGetir(donem) {
         maximumFractionDigits: 2}).format(sonuc.dolulukYuzdesi / 100);
     el('gelir').textContent = para.format(sonuc.ayliktoplamgelir);
     el('dolulukCubugu').value = sonuc.dolulukYuzdesi;
+    el('raporSonuc').dataset.ay = donem;
     el('raporSonuc').hidden = false;
 }
 
@@ -422,3 +429,153 @@ el('odaArama').addEventListener('input', odalariGoster);
 el('yeni').addEventListener('click', () => calistir(null, () => formAc()));
 el('vazgec').addEventListener('click', () => { el('kayitForm').hidden = true; });
 el('cikis').addEventListener('click', () => { cikis(); mesaj('Oturum kapatıldı.'); });
+
+const turMetni = {Nakit:'Nakit', KrediKarti:'Kredi kartı', Havale:'Havale',
+    Tamamlandi:'Tamamlandı', DevamEdiyor:'Devam ediyor', Bekliyor:'Bekliyor'};
+
+el('aySatis').onclick=()=>calistir(el('aySatis'),async ()=>{
+    const donem=el('raporSonuc').dataset.ay;
+    await bolumAc('satis');
+    const [yil,ay]=donem.split('-').map(Number);
+    const f=el('filtre');
+    f.elements.ilk.value=donem+'-01';
+    f.elements.son.value=yerelGun(new Date(yil,ay,0));
+    f.oninput();
+});
+
+function odemeGoster(r) {
+    const d=el('ayrinti');
+    d.querySelector('p').innerText=[
+        'Ödeme #'+r.id+' · '+zaman(r.tarih),
+        r.ad+' · Oda '+r.oda,
+        'Rezervasyon #'+r.rezervasyonid+' · Konaklama #'+r.konaklamaid,
+        'Giriş '+zaman(r.giris)+' · Çıkış '+zaman(r.cikis),
+        'Ek hizmetler · '+(r.hizmet||'Yok'),
+        turMetni[r.yontem]+' · '+para.format(r.tutar)
+    ].join('\n');
+    d.showModal();
+}
+
+async function dokumGetir(satis) {
+    const f=el('filtre');
+    const listeModu=['hesaplar','odaKayit'].includes(etkinBolum);
+    el('ekKayit').hidden=true;
+    el('ekKayit').open=false;
+    el('kayitAra').hidden=!listeModu;
+    el('aranan').value='';
+    el('aranan').oninput=null;
+    f.hidden=listeModu;
+    f.onreset=f.oninput=null;
+    f.onsubmit=e=>e.preventDefault();
+    f.reset();
+    const {ilk,son,oda,tur}=f.elements;
+    oda.replaceChildren();
+    tur.replaceChildren();
+    el('dokumBaslik').textContent=satis?'Satışlar ve ödemeler':'Temizlik geçmişi';
+    el('turAdi').textContent=satis?'Ödeme yöntemi':'Durum';
+    el('adet').textContent=el('tutar').textContent='';
+    el('dokumListe').textContent='Yükleniyor…';
+    let liste;
+    try {
+        if (listeModu) return await digerKayitlar(etkinBolum);
+        if (satis) liste=await istek('/api/satislar');
+        else {
+            const [kayitlar,odalar,personel]=await Promise.all(
+                ['/api/temizlik-kayitlari','/api/odalar','/api/personeller'].map(y=>istek(y)));
+            ekFormHazirla(odalar,personel);
+            const odaNo=new Map(odalar.map(o=>[o.odaid,o.odanumarasi]));
+            const ad=new Map(personel.map(p=>[p.personelid,p.ad+' '+p.soyad]));
+            liste=kayitlar.map(k=>({id:k.temizlikkaydiid,oda:odaNo.get(k.odaid),ad:ad.get(k.personelid),
+                tarih:k.temizliktarihi,yontem:k.durum})).sort((a,b)=>b.tarih.localeCompare(a.tarih));
+        }
+    } catch (err) {
+        el('dokumListe').replaceChildren('Kayıtlar alınamadı. ',dugme('Yeniden dene',()=>bolumAc()));
+        throw err;
+    }
+    oda.append(new Option('Tüm odalar',''),...[...new Set(liste.map(r=>r.oda))].sort((a,b)=>a-b).map(n=>new Option(n,n)));
+    tur.append(new Option('Tümü',''),...(satis?['Nakit','KrediKarti','Havale']:['Tamamlandi','DevamEdiyor','Bekliyor'])
+        .map(t=>new Option(turMetni[t],t)));
+    function goster() {
+        const secim=liste.filter(r=>(!ilk.value||r.tarih.slice(0,10)>=ilk.value)
+            && (!son.value||r.tarih.slice(0,10)<=son.value)
+            && (!oda.value||r.oda===+oda.value) && (!tur.value||r.yontem===tur.value));
+        el('adet').textContent=ilk.value && son.value && ilk.value>son.value?'Tarih aralığını düzeltin.':secim.length+' kayıt';
+        el('tutar').textContent=satis?para.format(secim.reduce((a,r)=>a+Math.round(100*r.tutar),0)/100):'';
+        const kolonlar=['Tarih','Oda',satis?'Misafir':'Personel',satis?'Yöntem':'Durum'];
+        if(satis) kolonlar.push('Tutar','İşlem');
+        tablo(el('dokumListe'),kolonlar,secim.map(r=>{
+            const row=[zaman(r.tarih),r.oda,r.ad,turMetni[r.yontem]];
+            if(satis) row.push(para.format(r.tutar),dugme('Ayrıntı',()=>odemeGoster(r)));
+            return row;
+        }));
+    }
+    f.oninput=goster;
+    f.onreset=()=>setTimeout(goster,0);
+    goster();
+}
+
+async function digerKayitlar(bolum) {
+    const hesaplar=bolum==='hesaplar';
+    el('dokumBaslik').textContent=hesaplar?'Kullanıcılar':'Oda geçmişi';
+    let satirlar, sutunlar;
+    if (hesaplar) {
+        const liste=await istek('/api/kullanicilar');
+        sutunlar=['Hesap','E-posta','Rol','Durum'];
+        satirlar=liste.map(k=>['#'+k.kullaniciid,k.eposta,k.rol==='Yonetici'?'Yönetici':k.rol,k.aktif?'Aktif':'Pasif']);
+    } else {
+        const [liste,odalar]=await Promise.all([istek('/api/resepsiyon/oda-gecmisi'),istek('/api/odalar')]);
+        ekFormHazirla(odalar,null,liste);
+        sutunlar=['Konaklama','Oda','Misafir','Başlangıç','Bitiş','Kaynak'];
+        satirlar=liste.map(r=>['#'+r.id,r.oda,r.ad,zaman(r.giris),zaman(r.cikis),r.gecmisid?'Oda kaydı':'Rezervasyon']);
+    }
+    el('aranan').oninput=()=>{
+        const q=el('aranan').value.trim().toLocaleLowerCase('tr');
+        const sonuc=satirlar.filter(r=>r.join(' ').toLocaleLowerCase('tr').includes(q));
+        el('adet').textContent=sonuc.length+' kayıt';
+        tablo(el('dokumListe'),sutunlar,sonuc);
+    };
+    el('aranan').oninput();
+}
+
+function ekFormHazirla(odalar,personel,gecmis) {
+    el('ekKayit').hidden=false;
+    const f=el('ekForm');
+    f.reset();
+    for(const id of ['odaAlan','temizlikAlan']) {
+        const alan=el(id);
+        alan.hidden=(id==='odaAlan')===Boolean(personel);
+        for(const girdi of alan.querySelectorAll('input,select')) girdi.disabled=alan.hidden;
+    }
+    const a=f.elements;
+    a.odaid.replaceChildren(new Option('Oda seç',''),...odalar.sort((a,b)=>a.odanumarasi-b.odanumarasi)
+        .map(o=>new Option(o.odanumarasi,o.odaid)));
+    if(personel) {
+        a.personelid.replaceChildren(new Option('Personel seç',''),...personel.map(p=>new Option(p.ad+' '+p.soyad,p.personelid)));
+        a.temizliktarihi.value=yerelGun(new Date());
+    } else {
+        const secimler=new Map(gecmis.map(r=>[r.id,r]));
+        a.konaklamaid.replaceChildren(new Option('Konaklama seç',''),...[...secimler.values()]
+            .map(r=>new Option('#'+r.id+' · '+r.ad+' · '+zaman(r.baslangic),r.id)));
+        a.konaklamaid.onchange=()=>{
+            const k=secimler.get(+a.konaklamaid.value);
+            for(const input of [a.baslangictarihi,a.bitistarihi]) {
+                input.min=k?.baslangic.replace(' ','T').slice(0,19)||'';
+                input.max=k?.bitis?.replace(' ','T').slice(0,19)||'';
+                input.value=input===a.baslangictarihi?input.min:input.max;
+            }
+        };
+        a.konaklamaid.onchange();
+    }
+}
+
+form('ekForm',async v=>{
+    const temizlik=etkinBolum==='temizlik';
+    if (!temizlik && v.baslangictarihi>=v.bitistarihi) throw new Error('Bitiş başlangıçtan sonra olmalı.');
+    if (!confirm('Bu geçmiş kaydı kaydedilsin mi?')) return;
+    const veri=temizlik ? {...v,odaid:+v.odaid,personelid:+v.personelid}
+        : {konaklama:{konaklamaid:+v.konaklamaid},oda:{odaid:+v.odaid},
+            baslangictarihi:v.baslangictarihi,bitistarihi:v.bitistarihi};
+    await istek(temizlik?'/api/temizlik-kayitlari':'/api/konaklama-oda-gecmisleri',{metot:'POST',veri});
+    await bolumAc();
+    mesaj('Geçmiş kaydı eklendi.');
+});

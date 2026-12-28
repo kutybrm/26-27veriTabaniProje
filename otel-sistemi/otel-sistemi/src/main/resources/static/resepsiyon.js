@@ -45,8 +45,12 @@ function cikis() {
     el('panel').hidden = true;
     el('girisBolumu').hidden = false;
     hesabiKapat();
+    for (const id of ['gecmisAra','konukAra']) {
+        el(id).oninput=null;
+        el(id).value='';
+    }
     bolumAc('gunluk');
-    for (const id of ['girisler', 'cikislar', 'aktif', 'ekHizmetler', 'odemeler', 'odaDurumListesi']) {
+    for (const id of ['girisler', 'cikislar', 'aktif', 'ekHizmetler', 'odemeler', 'odaDurumListesi', 'gecmisListe', 'konukListe']) {
         el(id).replaceChildren();
     }
 }
@@ -168,7 +172,13 @@ async function rezervasyonSecenekleriniGetir(misafirId) {
         .filter(o => o.odadurumu !== 'Bakimda')
         .sort((a, b) => a.odanumarasi - b.odanumarasi)
         .map(o => new Option(`${o.odanumarasi} · ${o.tipadi}`, o.odanumarasi)));
-    alanlar.giris.min = bugun;
+    tarihSiniri(el('rezervasyonForm'),bugun);
+    alanlar.odaNumarasi.onchange=()=>{
+        const src=foto(odalar.find(o=>o.odanumarasi===+alanlar.odaNumarasi.value)?.tipadi || '');
+        el('onizleme').hidden=!src;
+        if(src) el('onizleme').src=src;
+    };
+    alanlar.odaNumarasi.onchange();
     if (!alanlar.giris.value) alanlar.giris.value = bugun;
 }
 
@@ -280,8 +290,55 @@ el('resepsiyonBolumler').addEventListener('click', event => {
     const button = event.target.closest('button[data-bolum]');
     if (!button) return;
     bolumAc(button.dataset.bolum);
+    if (button.dataset.bolum === 'konuklar') calistir(button, konukGetir);
+    if (button.dataset.bolum === 'odaGecmisi') calistir(button, gecmisGetir);
     if (button.dataset.bolum === 'odaDurumlari') calistir(button, odaDurumlariniGetir);
     if (button.dataset.bolum === 'rezervasyonEkle') calistir(button, rezervasyonSecenekleriniGetir);
 });
 el('buguneDon').addEventListener('click', event => calistir(event.currentTarget, () => yenile('')));
 el('cikis').addEventListener('click', () => { cikis(); mesaj('Oturum kapatıldı.'); });
+
+function ara(satirlar, id) {
+    const q=el(id).value.trim().toLocaleLowerCase('tr');
+    return satirlar.filter(s=>s.join(' ').toLocaleLowerCase('tr').includes(q));
+}
+
+async function konukGetir() {
+    const alan=el('ekMisafir').elements;
+    alan.rezervasyon.replaceChildren();
+    alan.misafir.replaceChildren();
+    el('konukListe').textContent='Yükleniyor…';
+    el('konukAra').oninput=null;
+    const [liste, kisiler]=await Promise.all([istek('/api/resepsiyon/konuklar'),istek('/api/resepsiyon/misafirler')]);
+    const isimler=new Map(kisiler.map(m=>[m.id,m.adSoyad]));
+    for (const r of liste) r.ek=r.ek ? r.ek.split(',').map(Number) : [];
+    const uygun=liste.filter(r=>['Onaylandi','Beklemede'].includes(r.durum) && r.kisi>1+r.ek.length);
+    alan.rezervasyon.append(new Option(uygun.length?'Rezervasyon seç':'Uygun rezervasyon yok',''),
+        ...uygun.map(r=>new Option('#'+r.id+' · '+r.ad+' · Oda '+r.oda+' · '+zaman(r.giris),r.id)));
+    alan.rezervasyon.onchange=()=>{
+        const r=uygun.find(r=>r.id===+alan.rezervasyon.value);
+        alan.misafir.replaceChildren(new Option('Misafir seç',''),...kisiler
+            .filter(m=>r && r.misafirid!==m.id && !r.ek.includes(m.id))
+            .map(m=>new Option(m.adSoyad+' (#'+m.id+')',m.id)));
+    };
+    alan.rezervasyon.onchange();
+    const satirlar=liste.map(r=>['#'+r.id,r.oda,r.ad,r.ek.map(id=>isimler.get(id)||'#'+id).join(', ')||'—',
+        (1+r.ek.length)+' / '+r.kisi,zaman(r.giris),zaman(r.cikis),durumAdlari[r.durum]||r.durum]);
+    el('konukAra').oninput=()=>tablo(el('konukListe'),['Rez.','Oda','Misafir','Ek misafirler','Kişi','Giriş','Çıkış','Durum'],ara(satirlar,'konukAra'));
+    el('konukAra').oninput();
+}
+form('ekMisafir',async ({rezervasyon,misafir})=>{
+    await istek('/api/resepsiyon/konuklar',{rezervasyon:+rezervasyon,misafir:+misafir});
+    el('konukAra').value='#'+rezervasyon;
+    await konukGetir();
+    mesaj('Misafir rezervasyona eklendi.');
+});
+
+async function gecmisGetir() {
+    el('gecmisListe').textContent='Yükleniyor…';
+    el('gecmisAra').oninput=null;
+    const liste=await istek('/api/resepsiyon/oda-gecmisi');
+    const satirlar=liste.map(r=>['#'+r.id,r.oda,r.ad,zaman(r.giris),zaman(r.cikis),r.gecmisid?'Oda kaydı':'Rezervasyon']);
+    el('gecmisAra').oninput=()=>tablo(el('gecmisListe'),['Konaklama','Oda','Misafir','Başlangıç','Bitiş','Kaynak'],ara(satirlar,'gecmisAra'));
+    el('gecmisAra').oninput();
+}

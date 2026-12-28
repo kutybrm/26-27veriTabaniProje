@@ -104,7 +104,7 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/misafir.html", "/misafir.js", "/misafir.css",
-                                "/resepsiyon.html", "/resepsiyon.js", "/yonetici.html", "/yonetici.js", "/yonetici.css", "/otel.css").permitAll()
+                                "/resepsiyon.html", "/resepsiyon.js", "/yonetici.html", "/yonetici.js", "/yonetici.css", "/otel.css", "/portal.js", "/standart.jpg", "/deluxe.jpg", "/suit.jpg").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/giris", "/api/misafir/kayit").permitAll()
                         .requestMatchers("/api/misafir/**").hasRole("Misafir")
                         .requestMatchers("/api/resepsiyon/**").hasAnyRole("Resepsiyon", "Yonetici")

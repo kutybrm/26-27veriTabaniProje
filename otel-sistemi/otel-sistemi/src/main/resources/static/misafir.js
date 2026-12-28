@@ -42,6 +42,8 @@ async function istek(url, body) {
 
 function cikis() {
     token = undefined;
+    el('rezDetay').close();
+    el('olanaklar').replaceChildren();
     el('panel').hidden = true;
     el('hesap').hidden = false;
     el('odalar').replaceChildren();
@@ -105,11 +107,9 @@ async function paneliYenile() {
             `${tarihAraligi(r.giris, r.cikis)} · ${durumAdlari[r.durum] ?? r.durum}`);
         aksiyon(li, 'Ayrıntı', async () => {
             const detay = await istek(`/api/misafir/rezervasyonlar/${r.id}`);
-            li.querySelector('.rezervasyon-ayrinti')?.remove();
-            const bilgi = document.createElement('p');
-            bilgi.className = 'rezervasyon-ayrinti ikincil-metin';
-            bilgi.textContent = `Rezervasyon #${detay.id} · ${detay.kisiSayisi} kişi`;
-            li.append(bilgi);
+            if (token && li.isConnected && !el('rezervasyonBolumu').hidden && !el('rezDetay').open) {
+                rezervasyonGoster(detay, li.querySelector('button'));
+            }
         });
         if (['Beklemede', 'Onaylandi'].includes(r.durum)) {
             aksiyon(li, 'İptal et', async () => {
@@ -150,7 +150,10 @@ form('giris', async alanlar => {
     try {
         const tipler = await istek('/api/misafir/oda-tipleri');
         const select = el('arama').elements.tipId;
+        tipler.sort((a,b)=>a.fiyat-b.fiyat);
         select.replaceChildren(...tipler.map(tip => new Option(tip.ad, tip.id)));
+        tarihSiniri(el('arama'));
+        odaSekmeleri(tipler, select);
         await paneliYenile();
     } catch (hata) {
         cikis();
@@ -161,14 +164,22 @@ form('giris', async alanlar => {
     el('panel').hidden = false;
 });
 
+let aramaNo=0;
+for (const tur of ['input','change']) el('arama').addEventListener(tur,()=>{
+    aramaNo++;
+    el('odalar').replaceChildren();
+});
 form('arama', async ({giris, cikis, tipId, kisiSayisi}) => {
     el('odalar').replaceChildren();
+    const no=++aramaNo;
     const filtre = new URLSearchParams({giris, cikis, tipId});
     const odalar = await istek('/api/islemler/bos-odalar?' + filtre);
+    if (no!==aramaNo || !token) return;
     if (!odalar.length) satir('odalar', 'Bu tarihlerde boş oda yok.');
     for (const oda of odalar) {
         const li = satir('odalar', `Oda ${oda.odanumarasi}`, `${oda.tipadi} · ${oda.kat}. kat`);
         aksiyon(li, 'Rezerve et', async () => {
+            if (!confirm('Oda '+oda.odanumarasi+' · '+tarihAraligi(giris,cikis)+' · '+kisiSayisi+' kişi için rezervasyon oluşturulsun mu?')) return;
             await istek('/api/misafir/rezervasyonlar',
                 {odaNumarasi: oda.odanumarasi, giris, cikis, kisiSayisi: Number(kisiSayisi)});
             await paneliYenile();
@@ -181,6 +192,179 @@ form('arama', async ({giris, cikis, tipId, kisiSayisi}) => {
 
 el('misafirBolumler').addEventListener('click', event => {
     const button = event.target.closest('button[data-bolum]');
-    if (button) bolumAc(button.dataset.bolum);
+    if (!button) return;
+    mesaj('');
+    bolumAc(button.dataset.bolum);
+    if (button.dataset.bolum === 'olanakBolumu') calistir(button, olanaklariGetir);
 });
 el('cikis').addEventListener('click', () => { cikis(); mesaj('Oturum kapatıldı.'); });
+
+function odaAciklamasi(tip) {
+    const ad = tip.ad.trim().toLocaleLowerCase('tr');
+    const metin = tip.aciklama?.trim();
+    if (metin && ![ad, ad + ' oda'].includes(metin.toLocaleLowerCase('tr'))) return metin;
+    const tanitim = new Map([
+        ['standart', 'Günü dışarıda geçirip akşam dinlenmek isteyenler için sade bir seçenek. Kısa iş seyahatleri ve hafta sonu kaçamakları için ideal.'],
+        ['deluxe', 'Odada da vakit geçirmeyi sevenler için. Birlikte seyahat eden küçük gruplar ve çocuklu aileler için uygun bir seçenek.'],
+        ['suit', 'Ailece veya arkadaşlarınızla aynı odada konaklamak istiyorsanız Suit’i tercih edebilirsiniz. Uzun tatillerde birlikte vakit geçirmek için rahat bir seçenek.']
+    ]);
+    return tanitim.get(ad) || 'Bu oda tipinde en fazla ' + tip.kapasite + ' kişi konaklayabilir.';
+}
+
+function odaSekmeleri(tipler, select) {
+    const sekmeler = el('tipler');
+    const paneller = el('odaTanitimlari');
+    sekmeler.replaceChildren();
+    paneller.replaceChildren();
+    el('arama').hidden = sekmeler.hidden = !tipler.length;
+    if (!tipler.length) {
+        paneller.textContent = 'Henüz oda tipi tanımlanmamış.';
+        return;
+    }
+    const fiyat = new Intl.NumberFormat('tr-TR', {maximumFractionDigits: 2});
+    tipler.forEach((tip, i) => {
+        const sekme = document.createElement('button');
+        const panel = document.createElement('article');
+        sekme.type = 'button';
+        sekme.id = 'sekme-' + tip.id;
+        sekme.textContent = tip.ad;
+        sekme.setAttribute('role', 'tab');
+        panel.id = 'tanitim-' + tip.id;
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', sekme.id);
+        panel.tabIndex = 0;
+        sekme.setAttribute('aria-controls', panel.id);
+        sekme.onclick = () => {
+            if (select.selectedIndex === i) return;
+            select.selectedIndex = i;
+            select.dispatchEvent(new Event('change', {bubbles: true}));
+        };
+        sekme.onkeydown = event => {
+            const n = tipler.length;
+            const hedef = {ArrowRight: (i+1)%n, ArrowLeft: (i+n-1)%n, Home: 0, End: n-1}[event.key];
+            if (!Number.isInteger(hedef)) return;
+            event.preventDefault();
+            sekmeler.children[hedef].focus();
+            sekmeler.children[hedef].click();
+        };
+        const kaynak = foto(tip.ad);
+        if (kaynak) {
+            const resim = new Image();
+            resim.src = kaynak;
+            resim.alt = tip.ad + ' oda örneği';
+            panel.append(resim);
+        }
+        const bilgi = document.createElement('div');
+        const baslik = document.createElement('h2');
+        baslik.textContent = tip.ad + ' oda';
+        const aciklama = document.createElement('p');
+        aciklama.textContent = odaAciklamasi(tip);
+        const kapasite = document.createElement('span');
+        kapasite.textContent = 'En fazla ' + tip.kapasite + ' kişi';
+        const tutar = document.createElement('strong');
+        tutar.textContent = fiyat.format(tip.fiyat) + ' ₺ / gece';
+        bilgi.append(kapasite, baslik, aciklama, tutar);
+        panel.append(bilgi);
+        sekmeler.append(sekme);
+        paneller.append(panel);
+    });
+    select.onchange = () => {
+        const index = select.selectedIndex;
+        [...sekmeler.children].forEach((sekme, i) => {
+            sekme.setAttribute('aria-selected', i === index);
+            sekme.tabIndex = i === index ? 0 : -1;
+            paneller.children[i].hidden = i !== index;
+        });
+        sekmeler.children[index].scrollIntoView({block:'nearest', inline:'nearest'});
+        const kisi = el('arama').elements.kisiSayisi;
+        kisi.max = tipler[index].kapasite;
+        if (+kisi.value > +kisi.max) kisi.value = kisi.max;
+        el('odalar').replaceChildren();
+    };
+    select.onchange();
+}
+
+const para = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY', minimumFractionDigits:0});
+const tarihSaat = new Intl.DateTimeFormat('tr-TR', {dateStyle:'medium', timeStyle:'short'});
+
+function rezervasyonGoster(r, kaynak) {
+    const pencere = el('rezDetay');
+    const resim = el('detayResim');
+    const yol = foto(r.odaTipi);
+    resim.hidden = !yol;
+    if (yol) resim.src = yol;
+    el('detayNo').textContent = 'Rezervasyon #' + r.id;
+    el('detayDurum').textContent = durumAdlari[r.durum] ?? r.durum;
+    el('detayBaslik').textContent = r.odaTipi + ' · Oda ' + r.odaNumarasi;
+    const gun = t => tarihBicimi.format(new Date(t + 'T12:00:00'));
+    const gece = (Date.parse(r.cikis) - Date.parse(r.giris)) / 86400000;
+    const alanlar = [
+        ['Giriş', gun(r.giris)], ['Çıkış', gun(r.cikis)],
+        ['Konaklama', gece + ' gece'], ['Misafir sayısı', r.kisiSayisi + ' kişi'],
+        ['Rezervasyon sahibi', r.misafir], ['Kat', r.kat === 0 ? 'Zemin' : r.kat + '. kat'],
+        ['Oluşturulma', tarihSaat.format(new Date(r.olusturma))],
+        ['Ödenen tutar', r.odenen == null ? 'Ödeme kaydı yok' : para.format(r.odenen)]
+    ];
+    el('detayAlanlar').replaceChildren(...alanlar.map(([ad,deger]) => {
+        const grup = document.createElement('div');
+        const etiket = document.createElement('dt');
+        const bilgi = document.createElement('dd');
+        etiket.textContent = ad;
+        bilgi.textContent = deger;
+        grup.append(etiket, bilgi);
+        return grup;
+    }));
+    pencere.onclose = () => {
+        el('detayAlanlar').replaceChildren();
+        kaynak.focus();
+    };
+    pencere.showModal();
+    pencere.scrollTop = 0;
+}
+
+async function olanaklariGetir() {
+    const liste = el('olanaklar');
+    const oturum = token;
+    liste.textContent = 'Olanaklar yükleniyor…';
+    let hizmetler;
+    try {
+        hizmetler = await istek('/api/misafir/olanaklar');
+    } catch (hata) {
+        liste.replaceChildren();
+        const tekrar = document.createElement('button');
+        tekrar.className = 'ikincil';
+        tekrar.textContent = 'Yeniden dene';
+        tekrar.onclick = () => calistir(tekrar, olanaklariGetir);
+        liste.append(tekrar);
+        throw hata;
+    }
+    if (oturum !== token) return;
+    liste.replaceChildren();
+    if (!hizmetler.length) liste.textContent = 'Şu anda listelenen hizmet yok.';
+    for (const hizmet of hizmetler) {
+        const kart = document.createElement('li');
+        const ad = hizmet.ad.trim().toLocaleLowerCase('tr');
+        const simgeler = {
+            'kahvaltı':'M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM17 10h2a3 3 0 0 1 0 6h-2M3 22h16M8 6V3m5 3V2',
+            'otopark':'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM10 17V7h3a3 3 0 0 1 0 6h-3'
+        };
+        const ns = 'http://www.w3.org/2000/svg';
+        const simge = document.createElementNS(ns, 'svg');
+        simge.setAttribute('viewBox','0 0 24 24');
+        simge.setAttribute('aria-hidden','true');
+        const cizgi = document.createElementNS(ns,'path');
+        cizgi.setAttribute('d', Object.hasOwn(simgeler,ad) ? simgeler[ad] : 'M2 19h20M4 16a8 8 0 0 1 16 0ZM12 8V5m-2 0h4');
+        simge.append(cizgi);
+        const baslik = document.createElement('h2');
+        baslik.textContent = hizmet.ad;
+        const bilgi = document.createElement('p');
+        bilgi.textContent = hizmet.aciklama?.trim() || (ad === 'kahvaltı'
+            ? 'Kahvaltı saatlerini ve menüyü resepsiyondan öğrenebilirsiniz.'
+            : ad === 'otopark' ? 'Aracınız için yer durumunu girişten önce sorabilirsiniz.'
+            : 'Hizmet ayrıntıları için resepsiyona danışabilirsiniz.');
+        const fiyat = document.createElement('strong');
+        fiyat.textContent = Number(hizmet.fiyat) === 0 ? 'Ücretsiz' : para.format(hizmet.fiyat) + ' / birim';
+        kart.append(simge, baslik, bilgi, fiyat);
+        liste.append(kart);
+    }
+}

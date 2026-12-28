@@ -63,3 +63,95 @@
 #odaDurumListesi .metin-dugme { text-align: start; }
 .islem-formu { max-inline-size: 32rem; }
 .rezervasyon-ayrinti { flex-basis: 100%; }
+
+#tipler {
+    display:flex;
+    overflow-x:auto;
+    gap:6px;
+    border-bottom:1px solid var(--cizgi);
+}
+#tipler button {
+    padding:12px clamp(12px,2vw,28px);
+    background:transparent;
+    border:0;
+    border-bottom:3px solid transparent;
+    color:var(--soluk);
+    white-space:nowrap;
+    font-weight:600;
+    outline-offset:-4px;
+}
+#tipler button:hover {background:var(--grup)}
+#tipler button[aria-selected=true] {border-color:var(--petrol);color:var(--petrol)}
+#odaTanitimlari {margin:20px 0 14px}
+#odaTanitimlari article {
+    display:flex;
+    background:white;
+    border:1px solid var(--cizgi);
+    border-radius:20px;
+    overflow:hidden;
+}
+#odaTanitimlari img {width:48%;height:auto;min-height:250px;max-height:355px;object-fit:cover}
+#odaTanitimlari img[src="/deluxe.jpg"] {object-position:center 73%}
+#odaTanitimlari article div {padding:clamp(22px,3vw,42px);align-self:center}
+#odaTanitimlari span {display:inline-block;background:var(--grup);color:var(--petrol);padding:6px 12px;border-radius:20px;font-size:14px;font-weight:600}
+#odaTanitimlari h2 {margin:14px 0 10px;font:normal clamp(28px,3vw,40px) Georgia;letter-spacing:-.03em;overflow-wrap:anywhere}
+#odaTanitimlari p {line-height:1.6;color:var(--soluk);max-width:55ch;overflow-wrap:anywhere}
+#odaTanitimlari strong {display:block;margin-top:20px;color:var(--petrol);font-size:19px}
+@media(max-width:960px) {
+    #odaTanitimlari article {flex-direction:column}
+    #odaTanitimlari img {width:100%;height:clamp(160px,45vw,270px);min-height:0}
+    #odaTanitimlari article div {align-self:stretch;padding:18px}
+    #tipler button {flex:1}
+    #odaTanitimlari p {font-size:15px}
+}
+
+#olanaklar {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));
+    gap:20px;
+    list-style:none;
+    padding:0;
+    margin-top:26px;
+    max-width:960px;
+}
+#olanaklar li {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:16px;
+    background:white;
+    border:1px solid var(--cizgi);
+    border-radius:20px;
+    padding:clamp(22px,3vw,36px);
+    overflow-wrap:anywhere;
+}
+#olanaklar svg {
+    width:58px;
+    padding:14px;
+    border-radius:50%;
+    fill:none;
+    stroke:currentColor;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    stroke-width:1.5;
+    color:var(--petrol);
+    background:var(--grup);
+}
+#olanaklar li:nth-child(odd) svg {background:#f7ebd9;color:#865519}
+#olanaklar h2, #detayBaslik {font:normal 30px Georgia;overflow-wrap:anywhere}
+#olanaklar p {color:var(--soluk);line-height:1.6;max-width:46ch}
+#olanaklar strong {margin-top:auto;padding-top:16px;border-top:1px solid var(--cizgi);width:100%}
+#rezDetay {width:min(92vw,540px);max-width:none;max-height:92dvh;padding:0}
+#rezDetay::backdrop {background:#102e2bb0;backdrop-filter:blur(3px)}
+#rezDetay form {position:absolute;right:12px;top:12px}
+#rezDetay button {background:white;color:var(--petrol);border:1px solid var(--cizgi);border-radius:50%;width:40px;height:40px;font-size:26px;line-height:1}
+#detayResim {display:block;width:100%;height:clamp(110px,22vh,190px);object-fit:cover}
+#detayResim[src="/deluxe.jpg"] {object-position:center 70%}
+.detay-icerik {padding:clamp(18px,3vw,30px)}
+.detay-ust {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--soluk);margin-bottom:12px}
+#detayResim[hidden]+.detay-icerik {padding-top:62px}
+#detayDurum {color:var(--petrol);background:var(--grup);border-radius:18px;padding:6px 10px}
+#detayAlanlar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+#detayAlanlar div {border-top:1px solid var(--cizgi);padding:12px 6px 12px 0;overflow-wrap:anywhere}
+#detayAlanlar dt {color:var(--soluk);font-size:13px;margin-bottom:5px}
+#detayAlanlar dd {font-weight:600;font-size:15px}

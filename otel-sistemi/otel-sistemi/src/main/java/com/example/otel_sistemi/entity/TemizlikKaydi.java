@@ -26,6 +26,7 @@ public class TemizlikKaydi {
     @Column(name = "temizliktarihi", nullable = false)
     private LocalDate temizliktarihi;
 
+    @org.hibernate.annotations.ColumnTransformer(write = "cast(? as temizlikdurumu)")
     @Column(name = "durum", nullable = false)
     private String durum = "Bekliyor";
 

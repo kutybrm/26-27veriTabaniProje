@@ -21,10 +21,15 @@ import org.springframework.web.server.ResponseStatusException;
 public class MisafirPortalService {
     private static final String REZERVASYONLAR = """
             SELECT r.rezervasyonid, o.odanumarasi, r.giristarihi, r.cikistarihi,
-                   r.kisisayisi, r.durum::text
+                   r.kisisayisi, r.durum::text, o.kat, t.tipadi, r.olusturmatarihi,
+                   m.ad || ' ' || m.soyad AS misafir,
+                   (SELECT SUM(p.tutar) FROM public.odeme p
+                    JOIN public.konaklama k ON k.konaklamaid = p.konaklamaid
+                    WHERE k.rezervasyonid = r.rezervasyonid) AS odenen
             FROM public.rezervasyon r
             JOIN public.misafir m ON m.misafirid = r.misafirid
             JOIN public.oda o ON o.odaid = r.odaid
+            JOIN public.odatipi t ON t.tipid = o.tipid
             WHERE m.kullaniciid = ?
             """;
 
@@ -32,7 +37,9 @@ public class MisafirPortalService {
             new RezervasyonOzeti(rs.getInt("rezervasyonid"), rs.getInt("odanumarasi"),
                     rs.getObject("giristarihi", LocalDate.class),
                     rs.getObject("cikistarihi", LocalDate.class),
-                    rs.getInt("kisisayisi"), rs.getString("durum"));
+                    rs.getInt("kisisayisi"), rs.getString("durum"),
+                    rs.getInt("kat"), rs.getString("tipadi"), rs.getString("misafir"),
+                    rs.getObject("olusturmatarihi", LocalDateTime.class), rs.getBigDecimal("odenen"));
 
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
@@ -46,8 +53,10 @@ public class MisafirPortalService {
                        String tcNo, String pasaportNo, LocalDate dogumTarihi) {}
     public record YeniRezervasyon(Integer odaNumarasi, LocalDate giris, LocalDate cikis, Integer kisiSayisi) {}
     public record RezervasyonOzeti(int id, int odaNumarasi, LocalDate giris, LocalDate cikis,
-                                  int kisiSayisi, String durum) {}
-    public record OdaTipiOzeti(int id, String ad) {}
+                                  int kisiSayisi, String durum, int kat, String odaTipi, String misafir,
+                                  LocalDateTime olusturma, java.math.BigDecimal odenen) {}
+    public record Olanak(String ad, String aciklama, java.math.BigDecimal fiyat) {}
+    public record OdaTipiOzeti(int id, String ad, int kapasite, java.math.BigDecimal fiyat, String aciklama) {}
     public record KonaklamaOzeti(int rezervasyonId, int odaNumarasi, LocalDateTime giris,
                                 LocalDateTime cikis) {}
 
@@ -154,9 +163,16 @@ public class MisafirPortalService {
         return sonuc;
     }
 
+    public List<Olanak> olanaklar() {
+        return jdbc.query("SELECT ad, aciklama, birimfiyat FROM public.hizmet ORDER BY ad, hizmetid",
+                (rs, row) -> new Olanak(rs.getString("ad"), rs.getString("aciklama"),
+                        rs.getBigDecimal("birimfiyat")));
+    }
+
     public List<OdaTipiOzeti> odaTipleri() {
-        return jdbc.query("SELECT tipid, tipadi FROM public.odatipi ORDER BY tipadi, tipid",
-                (rs, row) -> new OdaTipiOzeti(rs.getInt("tipid"), rs.getString("tipadi")));
+        return jdbc.query("SELECT tipid, tipadi, kapasite, temelfiyat, odaaciklama FROM public.odatipi ORDER BY tipadi, tipid",
+                (rs, row) -> new OdaTipiOzeti(rs.getInt("tipid"), rs.getString("tipadi"), rs.getInt("kapasite"),
+                        rs.getBigDecimal("temelfiyat"), rs.getString("odaaciklama")));
     }
 
     public List<KonaklamaOzeti> konaklamaGecmisi(int kullaniciId) {

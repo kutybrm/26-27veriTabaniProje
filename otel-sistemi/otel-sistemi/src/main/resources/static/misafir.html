@@ -6,13 +6,12 @@
     <title>Misafir paneli</title>
     <link rel="stylesheet" href="/otel.css">
     <link rel="stylesheet" href="/misafir.css">
-    <script src="/misafir.js" defer></script>
+    <script src="/portal.js" defer></script><script src="/misafir.js" defer></script>
 </head>
 <body>
-<main id="hesap" class="giris-sayfasi">
+<main id="hesap" class="sahil">
     <section class="giris-karti" aria-labelledby="girisBaslik">
-        <h1 id="girisBaslik">Misafir paneli</h1>
-        <a class="ana-baglanti" href="/">Ana menü</a>
+        <div class="imza"><svg width="56" height="44" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 27a12 12 0 0 1 24 0M4 29Q10 25 16 29T28 29T40 29T52 29M8 35Q12 33 18 35T30 35T42 35L48 34M18 41h20"/><path transform="rotate(-90 28 27)" d="M28 11V1"/><path transform="rotate(-75 28 27)" d="M28 11V5"/><path transform="rotate(-60 28 27)" d="M28 11V1"/><path transform="rotate(-45 28 27)" d="M28 11V5"/><path transform="rotate(-30 28 27)" d="M28 11V1"/><path transform="rotate(-15 28 27)" d="M28 11V5"/><path transform="rotate(0 28 27)" d="M28 11V1"/><path transform="rotate(15 28 27)" d="M28 11V5"/><path transform="rotate(30 28 27)" d="M28 11V1"/><path transform="rotate(45 28 27)" d="M28 11V5"/><path transform="rotate(60 28 27)" d="M28 11V1"/><path transform="rotate(75 28 27)" d="M28 11V5"/><path transform="rotate(90 28 27)" d="M28 11V1"/></svg> LİMAN OTEL</div><a class="ana-baglanti" href="/">← Ana menü</a><h1 id="girisBaslik">Misafir girişi</h1>
         <p id="girisMesaj" role="status" aria-live="polite"></p>
         <form id="giris">
             <label>E-posta <input name="eposta" type="email" required autocomplete="username"></label>
@@ -38,9 +37,10 @@
 </main>
 <div id="panel" class="uygulama" hidden>
     <aside class="yan-menu">
-        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Misafir paneli</a>
+        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Liman Otel<small>Misafir</small></a>
         <nav id="misafirBolumler" aria-label="Misafir bölümleri">
             <button type="button" data-bolum="odaBolumu" aria-current="page">Oda ara</button>
+            <button type="button" data-bolum="olanakBolumu">Otel olanakları</button>
             <button type="button" data-bolum="rezervasyonBolumu">Rezervasyonlarım</button>
             <button type="button" data-bolum="gecmisBolumu">Konaklama geçmişim</button>
         </nav>
@@ -50,6 +50,9 @@
         <p id="mesaj" role="status" aria-live="polite"></p>
         <section id="odaBolumu" aria-labelledby="odaBaslik">
             <header class="bolum-basligi"><h1 id="odaBaslik">Boş oda ara</h1></header>
+            <div id="tipler" role="tablist" aria-label="Oda tipleri"></div>
+            <div id="odaTanitimlari"></div>
+            <p class="ikincil-metin">Temel gecelik fiyatlar gösterilir. Konaklama ücreti sezon fiyatlarına göre değişebilir.</p>
             <form id="arama" class="arama-formu">
                 <label>Giriş <input name="giris" type="date" required></label>
                 <label>Çıkış <input name="cikis" type="date" required></label>
@@ -58,6 +61,11 @@
                 <button class="birincil">Odaları göster</button>
             </form>
             <ul id="odalar" class="is-listesi" aria-live="polite"></ul>
+        </section>
+        <section id="olanakBolumu" hidden aria-labelledby="olanakBaslik">
+            <header class="bolum-basligi"><h1 id="olanakBaslik">Otel olanakları</h1></header>
+            <p>Bu hizmetlerden yararlanmak için resepsiyonla görüşebilirsiniz.</p>
+            <ul id="olanaklar" aria-live="polite"></ul>
         </section>
         <section id="rezervasyonBolumu" hidden aria-labelledby="rezervasyonBaslik">
             <header class="bolum-basligi"><h1 id="rezervasyonBaslik">Rezervasyonlarım</h1></header>
@@ -69,5 +77,14 @@
         </section>
     </main>
 </div>
+<dialog id="rezDetay" aria-labelledby="detayBaslik">
+    <form method="dialog"><button aria-label="Kapat" autofocus>×</button></form>
+    <img id="detayResim" alt="" hidden>
+    <div class="detay-icerik">
+        <div class="detay-ust"><span id="detayNo"></span><strong id="detayDurum"></strong></div>
+        <h2 id="detayBaslik">Rezervasyon ayrıntıları</h2>
+        <dl id="detayAlanlar"></dl>
+    </div>
+</dialog>
 </body>
 </html>

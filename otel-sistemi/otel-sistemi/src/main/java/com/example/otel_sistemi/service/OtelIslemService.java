@@ -25,6 +25,9 @@ public class OtelIslemService {
             throw new IllegalArgumentException("Giriş ve çıkış tarihleri boş bırakılamaz.");
         }
 
+        if (giris.isBefore(jdbcTemplate.queryForObject("SELECT CURRENT_DATE", LocalDate.class))) {
+            throw new IllegalArgumentException("Geçmiş tarihlerde oda aranamaz.");
+        }
         if (!cikis.isAfter(giris)) {
             throw new IllegalArgumentException("Çıkış tarihi giriş tarihinden sonra olmalıdır.");
         }

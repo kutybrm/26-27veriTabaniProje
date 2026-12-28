@@ -55,6 +55,11 @@ public class MisafirPortalController {
         return service.rezervasyonIptal(Integer.parseInt(jwt.getSubject()), id);
     }
 
+    @GetMapping("/olanaklar")
+    public List<MisafirPortalService.Olanak> olanaklar() {
+        return service.olanaklar();
+    }
+
     @GetMapping("/oda-tipleri")
     public List<OdaTipiOzeti> odaTipleri() {
         return service.odaTipleri();

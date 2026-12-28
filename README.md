@@ -100,3 +100,17 @@ Uygulama adresi [http://localhost:8080](http://localhost:8080). Resepsiyon hesab
 ## ER Diyagramı
 
 ![Otel veritabanı ER diyagramı](er_diyagrami.png)
+
+## Liman Otel portalları
+
+Ana menüden Misafir, Resepsiyon veya Yönetici girişini seçin. Arayüz Spring Boot tarafından sunulur. Ayrı bir ön yüz sunucusu gerekmez.
+
+- Misafir oda kartlarında temel fiyatı görür. Gerçek ücret, konaklamanın tarihleri ve sezon kurallarıyla hesaplanır.
+- Resepsiyon, ek kişiyi önce Yeni rezervasyon bölümünde misafir olarak kaydedebilir. Rezervasyon misafirleri bölümünde ana misafir dahil toplam kişi sınırı uygulanır. Oda geçmişinde ayrı bir oda kaydı bulunmayan konaklamalar “Rezervasyon” olarak işaretlenir.
+- Yönetici aylık raporda “Ayın ödemelerini incele” ile aynı aya geçer. Örnek veriyle Ocak 2027 için 200 ödeme ve 800.000 TL beklenir. 101 numaralı oda ve nakit seçimi 10 ödeme ve 30.000 TL verir.
+- Yönetici geçmişe oda ve temizlik kaydı ekleyebilir. Odayı hazır duruma geçirmek için resepsiyondaki Oda durumları işlemini kullanın. Geçmişe oda kaydı eklemek doluluk raporunu etkileyebilir.
+- Satış ekranı rezervasyondaki oda numarasını gösterir. Oda değişikliklerinin tarihleri Oda geçmişi bölümünden incelenir.
+
+### Fotoğraflar
+
+Google Görseller üzerinden seçilen temsili Pexels fotoğrafları proje içinde yerel olarak sunulur. [Standart](https://www.pexels.com/photo/modern-minimalist-hotel-room-interior-design-31728406/), [Deluxe](https://www.pexels.com/photo/elegant-hotel-room-with-modern-decor-in-dubai-34631242/) ve [Suit](https://www.pexels.com/photo/modern-luxury-hotel-room-in-london-30898458/) eşlemesi portal.js içindedir. Yeni oda tipleri görsel atanıncaya kadar metinle gösterilir.

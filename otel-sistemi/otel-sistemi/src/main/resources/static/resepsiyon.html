@@ -6,13 +6,12 @@
     <title>Resepsiyon paneli</title>
     <link rel="stylesheet" href="/otel.css">
     <link rel="stylesheet" href="/misafir.css">
-    <script src="/resepsiyon.js" defer></script>
+    <script src="/portal.js" defer></script><script src="/resepsiyon.js" defer></script>
 </head>
 <body>
-<main id="girisBolumu" class="giris-sayfasi">
+<main id="girisBolumu" class="sahil">
     <section class="giris-karti" aria-labelledby="girisBaslik">
-        <h1 id="girisBaslik">Resepsiyon</h1>
-        <a class="ana-baglanti" href="/">Ana menü</a>
+        <div class="imza"><svg width="56" height="44" viewBox="0 0 56 44" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 27a12 12 0 0 1 24 0M4 29Q10 25 16 29T28 29T40 29T52 29M8 35Q12 33 18 35T30 35T42 35L48 34M18 41h20"/><path transform="rotate(-90 28 27)" d="M28 11V1"/><path transform="rotate(-75 28 27)" d="M28 11V5"/><path transform="rotate(-60 28 27)" d="M28 11V1"/><path transform="rotate(-45 28 27)" d="M28 11V5"/><path transform="rotate(-30 28 27)" d="M28 11V1"/><path transform="rotate(-15 28 27)" d="M28 11V5"/><path transform="rotate(0 28 27)" d="M28 11V1"/><path transform="rotate(15 28 27)" d="M28 11V5"/><path transform="rotate(30 28 27)" d="M28 11V1"/><path transform="rotate(45 28 27)" d="M28 11V5"/><path transform="rotate(60 28 27)" d="M28 11V1"/><path transform="rotate(75 28 27)" d="M28 11V5"/><path transform="rotate(90 28 27)" d="M28 11V1"/></svg> LİMAN OTEL</div><a class="ana-baglanti" href="/">← Ana menü</a><h1 id="girisBaslik">Resepsiyon girişi</h1>
         <p id="girisMesaj" role="status" aria-live="polite"></p>
         <form id="giris">
             <label>E-posta <input name="eposta" type="email" autocomplete="username" required></label>
@@ -23,11 +22,13 @@
 </main>
 <div id="panel" class="uygulama" hidden>
     <aside class="yan-menu">
-        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Otel yönetimi</a>
+        <a class="marka ana-baglanti" href="/" aria-label="Ana menü">Liman Otel<small>Resepsiyon</small></a>
         <nav id="resepsiyonBolumler" aria-label="Resepsiyon bölümleri">
             <button type="button" data-bolum="gunluk" aria-current="page">Günlük hareketler</button>
             <button type="button" data-bolum="konaklamalar">Aktif konaklamalar</button>
             <button type="button" data-bolum="rezervasyonEkle">Yeni rezervasyon</button>
+            <button type="button" data-bolum="konuklar">Rezervasyon misafirleri</button>
+            <button type="button" data-bolum="odaGecmisi">Oda geçmişi</button>
             <button type="button" data-bolum="odaDurumlari">Oda durumları</button>
             <button type="button" data-bolum="hesapPaneli" id="hesapBaglantisi" hidden>Konaklama hesabı</button>
         </nav>
@@ -64,6 +65,7 @@
             <form id="rezervasyonForm" class="alan-formu islem-formu">
                 <label>Misafir <select name="misafirId" required></select></label>
                 <label>Oda <select name="odaNumarasi" required></select></label>
+                <img id="onizleme" alt="" hidden>
                 <label>Giriş <input name="giris" type="date" required></label>
                 <label>Çıkış <input name="cikis" type="date" required></label>
                 <label>Kişi sayısı <input name="kisiSayisi" type="number" min="1" value="1" required></label>
@@ -81,6 +83,21 @@
                     <button class="ikincil">Misafiri kaydet</button>
                 </form>
             </details>
+        </section>
+        <section id="konuklar" hidden>
+            <h1>Rezervasyon misafirleri</h1>
+            <form id="ekMisafir" class="filtre">
+                <label>Rezervasyon<select name="rezervasyon" required></select></label>
+                <label>Ek misafir<select name="misafir" required></select></label>
+                <button class="birincil">Misafir ekle</button>
+            </form>
+            <label>Rezervasyon, oda veya isim ara<input type="search" id="konukAra"></label>
+            <div class="tablo-kapsayici" id="konukListe"></div>
+        </section>
+        <section id="odaGecmisi" hidden>
+            <h1>Oda geçmişi</h1>
+            <label class="filtre">Konaklama, oda veya isim ara<input id="gecmisAra" type="search"></label>
+            <div id="gecmisListe" class="tablo-kapsayici"></div>
         </section>
         <section id="odaDurumlari" hidden aria-labelledby="odaDurumBaslik">
             <header class="bolum-basligi"><h1 id="odaDurumBaslik">Oda durumları</h1></header>
