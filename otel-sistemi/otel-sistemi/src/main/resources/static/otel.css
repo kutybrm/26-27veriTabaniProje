@@ -262,3 +262,39 @@ dialog p {margin:18px 0;line-height:1.7}
 .sahil .kayit-ayrinti summary { text-align: center; }
 .sahil #kayit button { justify-self: stretch; }
 .sahil .giris-karti, .sahil form { min-width: 0; }
+.sahil .ana-menu {padding-block:26px}
+.ana-menu .imza {margin-bottom:12px}
+.ana-menu h1 {font-size:clamp(36px,4vw,50px)}
+.ana-menu nav {margin-top:18px;gap:10px}
+.ana-menu nav a {padding-block:12px}
+.hizli-ara {margin-top:22px;border-top:1px solid #bdcec7;padding-top:18px;text-align:left}
+.hizli-ara h2,#profilBaslik {font:normal 26px Georgia}
+#musaitlik {display:grid;grid-template-columns:1fr 1fr .55fr;gap:12px;margin-top:12px}
+#musaitlik input {width:100%;padding:6px}
+#musaitlik button {grid-column:1/-1}
+#uygunOdalar:not(:empty) {margin-top:16px;color:var(--soluk);font-size:14px}
+#uygunOdalar a {margin-top:10px;padding:12px 16px;justify-content:space-between;color:var(--petrol);gap:6px;flex-wrap:wrap}
+#uygunOdalar strong {font:600 16px "Segoe UI",sans-serif}
+#profilAc {
+    position:fixed;bottom:18px;right:18px;z-index:3;
+    background:white;color:var(--petrol);font-weight:600;
+    border:1px solid var(--cizgi);border-radius:40px;
+    display:flex;align-items:center;gap:9px;padding:6px 18px 6px 6px;
+    box-shadow:0 4px 16px #17373021;
+}
+#profilAc span {
+    width:36px;height:36px;border-radius:50%;
+    background:radial-gradient(circle at 50% 36%,#38685e 6px,transparent 6.5px),
+        radial-gradient(circle at 50% 99%,#38685e 13px,transparent 13.5px),#e0ede8;
+}
+#panel .icerik {padding-bottom:92px}
+#profil {width:min(92vw,410px);max-height:90dvh;margin:auto 18px 18px auto}
+#profilKapat {float:right;border:0;background:transparent;font-size:26px;color:var(--petrol)}
+#profilForm {display:grid;gap:14px}
+#profilMesaj {font-size:14px;color:var(--petrol)}
+@media(max-width:460px){
+    #musaitlik {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #musaitlik button {grid-column:2;align-self:end;font-size:14px;padding:4px}
+    #profil {margin:auto;padding:20px}
+    #profilAc {bottom:10px;right:10px}
+}

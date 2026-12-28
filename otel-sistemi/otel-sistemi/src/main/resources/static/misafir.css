@@ -1,3 +1,15 @@
+#fiyatOzeti {width:min(94vw,500px);padding:clamp(18px,4vw,32px)}
+#ozetBaslik {font:normal 30px Georgia}
+#fiyatOzeti p {margin:8px 0;line-height:1.5}
+#ozetOda {font-weight:600}
+#fiyatSatirlari {margin-top:22px;border-block:1px solid var(--cizgi);padding:10px 0}
+#fiyatSatirlari div,.oda-toplami,.ozet-dugmeler {
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0
+}
+.oda-toplami {font-weight:600;margin-top:8px}
+#odaToplami {font:normal 29px Georgia;color:var(--petrol)}
+.ozet-dugmeler {margin-top:20px;padding-bottom:0}
+.ozet-dugmeler button {flex:auto}
 .ikincil-metin { color: var(--soluk); font-size: .89rem; }
 #tarih { margin-block-start: .45rem; }
 .alt-bolum { margin-block-start: 2rem; }

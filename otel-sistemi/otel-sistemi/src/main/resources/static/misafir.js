@@ -162,6 +162,19 @@ form('giris', async alanlar => {
     bolumAc('odaBolumu');
     el('hesap').hidden = true;
     el('panel').hidden = false;
+    const secim = new URLSearchParams(location.search);
+    const form = el('arama');
+    const alan = form.elements;
+    if (secim.has('tip') && [...alan.tipId.options].some(o => o.value === secim.get('tip'))) {
+        alan.tipId.value = secim.get('tip');
+        alan.tipId.onchange();
+        alan.giris.value = secim.get('giris');
+        alan.cikis.value = secim.get('cikis');
+        alan.kisiSayisi.value = secim.get('kisi');
+        history.replaceState(null, '', location.pathname);
+        tarihSiniri(form);
+        if (form.checkValidity()) form.requestSubmit(form.querySelector('button'));
+    }
 });
 
 let aramaNo=0;
@@ -179,13 +192,10 @@ form('arama', async ({giris, cikis, tipId, kisiSayisi}) => {
     for (const oda of odalar) {
         const li = satir('odalar', `Oda ${oda.odanumarasi}`, `${oda.tipadi} · ${oda.kat}. kat`);
         aksiyon(li, 'Rezerve et', async () => {
-            if (!confirm('Oda '+oda.odanumarasi+' · '+tarihAraligi(giris,cikis)+' · '+kisiSayisi+' kişi için rezervasyon oluşturulsun mu?')) return;
-            await istek('/api/misafir/rezervasyonlar',
-                {odaNumarasi: oda.odanumarasi, giris, cikis, kisiSayisi: Number(kisiSayisi)});
-            await paneliYenile();
-            el('odalar').replaceChildren();
-            bolumAc('rezervasyonBolumu');
-            mesaj('Rezervasyon oluşturuldu.');
+            const veri = {odaNumarasi: oda.odanumarasi, giris, cikis, kisiSayisi: Number(kisiSayisi)};
+            const ozet = await istek('/api/misafir/rezervasyon-ozeti', veri);
+            if (no !== aramaNo || !li.isConnected || el('odaBolumu').hidden || document.querySelector('dialog[open]')) return;
+            fiyatGoster(oda, veri, ozet, li.querySelector('button'));
         });
     }
 });
@@ -284,7 +294,54 @@ function odaSekmeleri(tipler, select) {
     select.onchange();
 }
 
-const para = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY', minimumFractionDigits:0});
+const para = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY', minimumFractionDigits:0, maximumFractionDigits:2});
+
+function fiyatGoster(oda, veri, ozet, kaynak) {
+    const pencere = el('fiyatOzeti');
+    const onay = el('ozetOnay');
+    const kapat = el('ozetKapat');
+    el('ozetOda').textContent = oda.tipadi + ' · Oda ' + veri.odaNumarasi + ' · ' + veri.kisiSayisi + ' kişi';
+    el('ozetTarih').textContent = tarihAraligi(veri.giris, veri.cikis) + ' · ' + ozet.gece + ' gece';
+    el('fiyatSatirlari').replaceChildren(...ozet.kalemler.map(kalem => {
+        const satir = document.createElement('div');
+        const tutar = document.createElement('strong');
+        tutar.textContent = para.format(kalem.tutar);
+        satir.append(kalem.tarife + ' · ' + kalem.gece + ' gece × ' + para.format(kalem.fiyat), tutar);
+        return satir;
+    }));
+    el('odaToplami').textContent = para.format(ozet.toplam);
+    el('ozetMesaj').textContent = '';
+    onay.disabled = false;
+    kapat.onclick = () => pencere.close();
+    pencere.oncancel = event => { if (kapat.disabled) event.preventDefault(); };
+    pencere.onclose = () => kaynak.focus();
+    onay.onclick = async () => {
+        onay.disabled = kapat.disabled = true;
+        el('ozetMesaj').textContent = 'Rezervasyon kaydediliyor…';
+        try {
+            await istek('/api/misafir/rezervasyonlar', {...veri, beklenenToplam: ozet.toplam});
+        } catch (hata) {
+            if (hata.status === 401) {
+                pencere.close();
+                cikis();
+                mesaj('Yeniden giriş yapın.');
+            } else {
+                el('ozetMesaj').textContent = hata.status ? hata.message : 'Bağlantı kesildi. Rezervasyonlarınızı kontrol edin.';
+            }
+            return;
+        } finally {
+            kapat.disabled = false;
+        }
+        pencere.close();
+        el('odalar').replaceChildren();
+        bolumAc('rezervasyonBolumu');
+        await calistir(null, async () => {
+            await paneliYenile();
+            mesaj('Rezervasyon oluşturuldu.');
+        });
+    };
+    pencere.showModal();
+}
 const tarihSaat = new Intl.DateTimeFormat('tr-TR', {dateStyle:'medium', timeStyle:'short'});
 
 function rezervasyonGoster(r, kaynak) {

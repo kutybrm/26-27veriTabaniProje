@@ -1,5 +1,8 @@
 package com.example.otel_sistemi.service;
 
+import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -51,7 +54,10 @@ public class MisafirPortalService {
 
     public record Kayit(String eposta, String sifre, String ad, String soyad, String telefon,
                        String tcNo, String pasaportNo, LocalDate dogumTarihi) {}
-    public record YeniRezervasyon(Integer odaNumarasi, LocalDate giris, LocalDate cikis, Integer kisiSayisi) {}
+    public record YeniRezervasyon(Integer odaNumarasi, LocalDate giris, LocalDate cikis,
+                                  Integer kisiSayisi, BigDecimal beklenenToplam) {}
+    public record FiyatKalemi(String tarife, long gece, BigDecimal fiyat, BigDecimal tutar) {}
+    public record FiyatOzeti(long gece, List<FiyatKalemi> kalemler, BigDecimal toplam) {}
     public record RezervasyonOzeti(int id, int odaNumarasi, LocalDate giris, LocalDate cikis,
                                   int kisiSayisi, String durum, int kat, String odaTipi, String misafir,
                                   LocalDateTime olusturma, java.math.BigDecimal odenen) {}
@@ -108,12 +114,48 @@ public class MisafirPortalService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rezervasyon bulunamadı."));
     }
 
-    @Transactional
-    public RezervasyonOzeti rezervasyonOlustur(int kullaniciId, YeniRezervasyon istek) {
+    public FiyatOzeti fiyatOzeti(YeniRezervasyon istek) {
         if (istek.odaNumarasi() == null || istek.kisiSayisi() == null || istek.kisiSayisi() < 1
                 || istek.giris() == null || istek.cikis() == null
                 || istek.giris().isBefore(LocalDate.now()) || !istek.cikis().isAfter(istek.giris())) {
             throw new IllegalArgumentException("Oda, kişi sayısı ve geçerli giriş/çıkış tarihleri girilmelidir.");
+        }
+        long gece = ChronoUnit.DAYS.between(istek.giris(), istek.cikis());
+        // Sezonun son günü dahil, rezervasyonun çıkış günü hariçtir.
+        record Tarife(BigDecimal temel, BigDecimal sezon, long gece) {}
+        List<Tarife> tarifeler = jdbc.query("""
+                SELECT t.temelfiyat, s.gecelikfiyat,
+                       LEAST(s.bitistarihi, ?::date - 1) - GREATEST(s.baslangictarihi, ?::date) + 1 AS gece
+                FROM public.oda o JOIN public.odatipi t USING (tipid)
+                LEFT JOIN public.sezonfiyati s ON s.tipid = t.tipid
+                    AND s.baslangictarihi < ? AND s.bitistarihi >= ?
+                WHERE o.odanumarasi = ? AND o.durum <> 'Bakimda' AND t.kapasite >= ?
+                ORDER BY s.baslangictarihi
+                """, (rs, row) -> new Tarife(rs.getBigDecimal("temelfiyat"),
+                        rs.getBigDecimal("gecelikfiyat"), rs.getLong("gece")),
+                istek.cikis(), istek.giris(), istek.cikis(), istek.giris(), istek.odaNumarasi(), istek.kisiSayisi());
+        if (tarifeler.isEmpty()) throw new IllegalArgumentException("Bu oda seçilen kişi sayısı için uygun değil.");
+        List<FiyatKalemi> kalemler = new ArrayList<>();
+        long normal = gece;
+        for (Tarife tarife : tarifeler) {
+            if (tarife.sezon() == null) continue;
+            normal -= tarife.gece();
+            kalemler.add(new FiyatKalemi("Sezon", tarife.gece(), tarife.sezon(),
+                    tarife.sezon().multiply(BigDecimal.valueOf(tarife.gece()))));
+        }
+        if (normal > 0) {
+            BigDecimal temel = tarifeler.getFirst().temel();
+            kalemler.addFirst(new FiyatKalemi("Temel", normal, temel, temel.multiply(BigDecimal.valueOf(normal))));
+        }
+        BigDecimal toplam = kalemler.stream().map(FiyatKalemi::tutar).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new FiyatOzeti(gece, kalemler, toplam);
+    }
+
+    @Transactional
+    public RezervasyonOzeti rezervasyonOlustur(int kullaniciId, YeniRezervasyon istek) {
+        FiyatOzeti ozet = fiyatOzeti(istek);
+        if (istek.beklenenToplam() != null && ozet.toplam().compareTo(istek.beklenenToplam()) != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Fiyat değişti. Lütfen özeti yeniden açın.");
         }
         List<Integer> ids;
         try {

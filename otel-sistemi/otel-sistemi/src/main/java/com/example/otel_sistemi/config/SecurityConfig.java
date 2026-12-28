@@ -106,6 +106,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/misafir.html", "/misafir.js", "/misafir.css",
                                 "/resepsiyon.html", "/resepsiyon.js", "/yonetici.html", "/yonetici.js", "/yonetici.css", "/otel.css", "/portal.js", "/standart.jpg", "/deluxe.jpg", "/suit.jpg").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/giris", "/api/misafir/kayit").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/musaitlik", "/hesap.js").permitAll()
+                        .requestMatchers("/api/profil").authenticated()
                         .requestMatchers("/api/misafir/**").hasRole("Misafir")
                         .requestMatchers("/api/resepsiyon/**").hasAnyRole("Resepsiyon", "Yonetici")
                         .requestMatchers(HttpMethod.POST, "/api/odemeler", "/api/odemeler/**",

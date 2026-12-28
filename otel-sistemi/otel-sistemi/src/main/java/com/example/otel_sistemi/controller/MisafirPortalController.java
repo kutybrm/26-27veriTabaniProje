@@ -44,6 +44,11 @@ public class MisafirPortalController {
         return service.rezervasyon(Integer.parseInt(jwt.getSubject()), id);
     }
 
+    @PostMapping("/rezervasyon-ozeti")
+    public MisafirPortalService.FiyatOzeti fiyatOzeti(@RequestBody YeniRezervasyon istek) {
+        return service.fiyatOzeti(istek);
+    }
+
     @PostMapping("/rezervasyonlar")
     @ResponseStatus(HttpStatus.CREATED)
     public RezervasyonOzeti olustur(@AuthenticationPrincipal Jwt jwt, @RequestBody YeniRezervasyon istek) {

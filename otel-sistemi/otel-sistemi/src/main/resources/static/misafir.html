@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/otel.css">
     <link rel="stylesheet" href="/misafir.css">
     <script src="/portal.js" defer></script><script src="/misafir.js" defer></script>
+    <script src="/hesap.js" defer></script>
 </head>
 <body>
 <main id="hesap" class="sahil">
@@ -84,6 +85,19 @@
         <div class="detay-ust"><span id="detayNo"></span><strong id="detayDurum"></strong></div>
         <h2 id="detayBaslik">Rezervasyon ayrıntıları</h2>
         <dl id="detayAlanlar"></dl>
+    </div>
+</dialog>
+<dialog id="fiyatOzeti" aria-labelledby="ozetBaslik">
+    <h2 id="ozetBaslik">Rezervasyon özeti</h2>
+    <p id="ozetOda"></p>
+    <p id="ozetTarih"></p>
+    <div id="fiyatSatirlari"></div>
+    <div class="oda-toplami">Oda toplamı <strong id="odaToplami"></strong></div>
+    <p class="ikincil-metin">Bu tutar seçtiğiniz tarihler içindir. Ek hizmetler ayrıca ücretlendirilir.</p>
+    <p role="status" id="ozetMesaj"></p>
+    <div class="ozet-dugmeler">
+        <button class="ikincil" id="ozetKapat" autofocus>Vazgeç</button>
+        <button class="birincil" id="ozetOnay">Rezervasyonu onayla</button>
     </div>
 </dialog>
 </body>
