@@ -1,7 +1,10 @@
-create function fn_rezervasyon_cakisma_kontrol() returns trigger
-    language plpgsql
-as
-$$
+BEGIN;
+
+SET LOCAL search_path TO public;
+
+CREATE FUNCTION fn_rezervasyon_cakisma_kontrol() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
 BEGIN
     IF EXISTS (
         SELECT 1
@@ -19,18 +22,16 @@ BEGIN
 END;
 $$;
 
-create trigger trg_rezervasyon_cakisma
-    before insert or update
-    on rezervasyon
-    for each row
-execute procedure fn_rezervasyon_cakisma_kontrol();
+CREATE TRIGGER trg_rezervasyon_cakisma
+    BEFORE INSERT OR UPDATE ON rezervasyon
+    FOR EACH ROW
+    EXECUTE PROCEDURE fn_rezervasyon_cakisma_kontrol();
 
-create function fn_rezervasyon_logla() returns trigger
-    language plpgsql
-as
-$$
+CREATE FUNCTION fn_rezervasyon_logla() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
 DECLARE
-    v_kullanici_id INT;
+    v_kullanici_id int;
 BEGIN
     SELECT KullaniciID INTO v_kullanici_id
     FROM Misafir
@@ -50,18 +51,11 @@ BEGIN
 END;
 $$;
 
-create trigger trg_rezervasyon_log
-    after update
-    on rezervasyon
-    for each row
-execute procedure fn_rezervasyon_logla();
-
-create function fn_oda_durum_guncelle() returns trigger
-    language plpgsql
-as
-$$
+CREATE FUNCTION fn_oda_durum_guncelle() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
 DECLARE
-    v_oda_id INT;
+    v_oda_id int;
 BEGIN
     SELECT OdaID INTO v_oda_id
     FROM Rezervasyon
@@ -69,7 +63,6 @@ BEGIN
 
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.Durum = 'Aktif') THEN
         UPDATE Oda SET Durum = 'Dolu' WHERE OdaID = v_oda_id;
-
     ELSIF TG_OP = 'UPDATE' AND NEW.Durum = 'CikisYapildi' AND OLD.Durum != 'CikisYapildi' THEN
         UPDATE Oda SET Durum = 'Temizlikte' WHERE OdaID = v_oda_id;
     END IF;
@@ -78,16 +71,14 @@ BEGIN
 END;
 $$;
 
-create trigger trg_oda_durum_otomasyonu
-    after insert or update
-    on konaklama
-    for each row
-execute procedure fn_oda_durum_guncelle();
+CREATE TRIGGER trg_oda_durum_otomasyonu
+    AFTER INSERT OR UPDATE ON konaklama
+    FOR EACH ROW
+    EXECUTE PROCEDURE fn_oda_durum_guncelle();
 
-create function fn_odeme_logla() returns trigger
-    language plpgsql
-as
-$$
+CREATE FUNCTION fn_odeme_logla() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         INSERT INTO IslemLog (TabloAdi, IslemTuru, Aciklama)
@@ -109,8 +100,4 @@ BEGIN
 END;
 $$;
 
-create trigger trg_odeme_log
-    after insert or update
-    on odeme
-    for each row
-execute procedure fn_odeme_logla();
+COMMIT;
