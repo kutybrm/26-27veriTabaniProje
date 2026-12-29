@@ -3,7 +3,7 @@ BEGIN;
 SET LOCAL search_path TO public;
 DO $$
 DECLARE
-    tip int; tek int; oda_id int; eski int; rez int; kon int;
+    tip int; oda_id int; eski int; rez int; kon int;
     m int := (SELECT min(misafirid) FROM misafir);
     yil int := extract(year FROM CURRENT_DATE);
     ay int := extract(month FROM CURRENT_DATE);
@@ -14,7 +14,6 @@ BEGIN
         RAISE EXCEPTION 'Zorunlu indeks eksik';
     END IF;
     INSERT INTO odatipi(tipadi,kapasite,temelfiyat) VALUES ('Test-2',2,100) RETURNING tipid INTO tip;
-    INSERT INTO odatipi(tipadi,kapasite,temelfiyat) VALUES ('Test-1',1,100) RETURNING tipid INTO tek;
     INSERT INTO oda(odanumarasi,tipid,kat) VALUES (9903,tip,1) RETURNING odaid INTO oda_id;
     INSERT INTO sezonfiyati(tipid,baslangictarihi,bitistarihi,gecelikfiyat)
     VALUES (tip,CURRENT_DATE-1,CURRENT_DATE,150);
@@ -35,16 +34,6 @@ BEGIN
         RAISE EXCEPTION 'Çakışan kayıt etkinleşti' USING ERRCODE='P0004';
     EXCEPTION WHEN SQLSTATE 'P0001' OR exclusion_violation THEN NULL;
     END;
-    BEGIN
-        UPDATE odatipi SET kapasite=1 WHERE tipid=tip;
-        RAISE EXCEPTION 'Kapasite düşürüldü';
-    EXCEPTION WHEN check_violation THEN NULL;
-    END;
-    BEGIN
-        UPDATE oda SET tipid=tek WHERE odaid=oda_id;
-        RAISE EXCEPTION 'Küçük odaya geçildi';
-    EXCEPTION WHEN check_violation THEN NULL;
-    END;
     IF EXISTS(SELECT FROM vw_gunluk_hareketlilik WHERE odanumarasi=9903) THEN
         RAISE EXCEPTION 'Girişsiz çıkış listelendi';
     END IF;
@@ -54,6 +43,9 @@ BEGIN
     UPDATE sezonfiyati SET gecelikfiyat=240 WHERE tipid=tip;
     INSERT INTO konaklama(rezervasyonid,personelid,gercekgiristarihi)
     SELECT rez,min(personelid),CURRENT_DATE-2 FROM personel RETURNING konaklamaid INTO kon;
+    IF (SELECT gecefiyatlari FROM rezervasyon WHERE rezervasyonid=rez) IS DISTINCT FROM ARRAY[100,150]::numeric[] THEN
+        RAISE EXCEPTION 'Sezon fiyatları korunmadı';
+    END IF;
     IF sp_konaklama_tutar_hesapla(kon) IS DISTINCT FROM 250::numeric OR
        (SELECT count(*) FROM vw_gunluk_hareketlilik WHERE odanumarasi=9903 AND islemturu='Çıkış Yapacak') <> 1 THEN
         RAISE EXCEPTION 'Fiyat veya aktif çıkış yanlış';

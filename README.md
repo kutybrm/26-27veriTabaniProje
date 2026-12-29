@@ -30,10 +30,10 @@ Hazır oda, misafir ve rezervasyon kayıtlarıyla denemek için boş şemada [ö
 psql -h localhost -U postgres -d otel_proje -v ON_ERROR_STOP=1 -f database/07_ornek_veri.sql
 ```
 
-Mevcut otel veritabanını güncellemek için yedek aldıktan sonra aşağıdaki komutu çalıştırın. Bu komut örnek veri yüklemez. `09_demo_odeme.sql` tek başına yalnızca ödeme alanlarını ve tablosunu hazırlar.
+Daha önce 08 sürümüne kadar kurulmuş bir veritabanında uygulamayı yeniden başlatmadan önce yalnızca ödeme güncellemesini çalıştırın.
 
 ```sh
-psql -h localhost -U postgres -d otel_proje -v ON_ERROR_STOP=1 -f database/Liman_Otel_Guncelle.sql
+psql -h localhost -U postgres -d otel_proje -v ON_ERROR_STOP=1 -f database/09_demo_odeme.sql
 ```
 
 #### Demo ödemeyi deneme
@@ -44,16 +44,6 @@ Kart bilgisi alınmaz ve para transferi yapılmaz. Demo işlemleri yerel satış
 2. **Daha sonra öde** ile pencereyi kapatıp rezervasyon listesinden **Ödemeye dön** seçeneğini deneyin. Başarısız ödeme odayı serbest bırakır. Süresi dolan işlemler en geç bir sonraki 10 saniyelik kontrolde iptal edilir.
 3. Ödemeyi onaylayıp resepsiyondan giriş yapın. Bir gecelik tutar değişmediyse kalan sıfırdır. Ek hizmet eklediğinizde yalnızca fark tahsil edilir. Çıkışta fiilî gece sayısı ve geçerli tarifeler esas alınır. Fazla ödeme otomatik iade edilir.
 4. Giriş öncesi iptal edilen online rezervasyonun tamamı iade edilir. Yönetici panelinde **Satışlar ve ödemeler** altında **Online (demo)** ve **Online iade** filtrelerini kontrol edin. İade, yapıldığı ayda eksi tutar olarak görünür.
-
-#### SQL dosyalarının sırası
-
-`kurulum.sql` temel şemayı (`01`) oluşturur ve `Liman_Otel_Guncelle.sql` dosyasını çağırır. İki giriş dosyası da psql içindir. Güncelleme aşağıdaki adımları tek işlemde uygular.
-
-1. `06_otel_kurallari.sql`, `08_kullanici_erisim.sql`, `09_demo_odeme.sql` ile kısıtlar, erişim ve ödeme alanları hazırlanır.
-2. `02_triggers.sql` tüm tetikleyicileri ve bunların çağırdığı fonksiyonları tanımlar.
-3. `03_views.sql`, `04_fonksiyonlar.sql`, `05_prosedurler.sql` sırasıyla görünümleri, sorgu ve hesaplama fonksiyonlarını, saklı prosedürleri tanımlar.
-
-DataGrip veya pgAdmin için `public` şemasını seçin. Boş veritabanında önce `01` dosyasını çalıştırın. Ardından `06 → 08 → 09 → 02 → 03 → 04 → 05` sırasını tek işlemde uygulayın. Örnek veriyi (`07`) yalnızca kurulum tamamlandıktan sonra ekleyin.
 
 ### 2. Yönetici Hesabı
 
@@ -109,33 +99,16 @@ Set-Location .\otel-sistemi\otel-sistemi
 
 Uygulama adresi [http://localhost:8080](http://localhost:8080). Resepsiyon hesabı yönetici panelindeki **Personel** bölümünden, misafir hesabı ana sayfadaki kayıt ekranından açılır.
 
-## Gecelik fiyatlar ve veritabanı testleri
-
-Yeni rezervasyonlarda her gecenin ücreti `rezervasyongecesi` tablosuna yazılır. Sonradan değişen temel fiyat veya sezon tarifesi bu geceleri etkilemez. Plan dışı gecelerde geçerli tarife kullanılır.
-
-Güncelleme eski açık rezervasyonlarda gecelik fiyat yoksa mevcut tarifeyi kullanır. Tarife toplamı kayıtlı tekliften farklıysa eski toplamı kuruş kaybı olmadan gecelere eşit dağıtır. Bu durumda erken çıkış iadesi eski sezon dağılımından farklı olabilir. Güncellemeyi önce bir yedekte deneyin.
-
-Örnek verili ayrı bir test veritabanında aşağıdaki dosyaları çalıştırabilirsiniz. Test verileri geri alınır, kimlik sayaçları ilerleyebilir. 9901–9903 numaralı odalar boşta olmalıdır.
-
-- [Ödeme ve iade](database/test_demo_odeme.sql)
-- [Kapasite, tarih çakışması, fiyat, günlük hareketler, çıkış ve net gelir](database/test_otel_kurallari.sql)
-- [İndeks performansı](docs/Indeks_Testi.sql) ölçümlerini örnek veriler yüklendikten sonra Postman kayıtlarını eklemeden önce alın.
-
 ## Postman
 
 1. **Import** ile [API koleksiyonunu](docs/postman/Otel_Yonetimi.postman_collection.json) ve [yerel ortam dosyasını](docs/postman/Otel_Yerel.postman_environment.json) içe aktarın.
 2. **Otel Yerel** ortamını seçip `yoneticiEposta`, `yoneticiSifre`, `resepsiyonEposta` ve `resepsiyonSifre` alanlarını doldurun. Uygulama farklı bir portta çalışıyorsa `baseUrl` değerini güncelleyin.
 3. Giriş ve sorgu testleri için önce **01 · Giriş ve yetki**, ardından **02 · Salt okunur kontroller** klasörünü çalıştırın.
 
-4. Tam koşu için Collection Runner’da 01–08 klasörlerini tek seferde ve sırayla çalıştırın. 08 önceki adımlarda oluşturulan oda, misafir ve hizmeti kullanır. Aylık ciro karşılaştırması sırasında aynı veritabanında başka tahsilat yapmayın.
-5. 05 klasöründe ödeme yöntemi eksik olan pozitif borçlu çıkış reddedilir. 06 klasöründe sıfır bakiye ile çıkış tamamlanır. 08 klasörü online ödeme, tekrar tahsilat, iptal, erken çıkışta kısmi iade ve net geliri sınar.
-6. API doğrulamasından ayrı olarak PostgreSQL işlem geri alma testi için [sunum betiğini](docs/Sunum_Rollback.sql) örnek verili test veritabanında çalıştırın. 9902 numaralı oda kullanılmıyor olmalıdır.
-
 > Koleksiyonun tamamı rezervasyon, konaklama ve ödeme kaydı oluşturur. Tam testi ayrı bir demo veritabanında çalıştırın.
 
 ## Proje Dosyaları
 
-- [Teslim dosyaları](docs/teslim) · Word raporu, bağımsız Postman koleksiyonu ve tek dosyalık SQL betikleri. Boş veritabanında `Otel_Kurulum.sql`, mevcut veritabanında yedek aldıktan sonra `Otel_Guncelle.sql` kullanın. Bu betikler `database/` altındaki modüllerin birleştirilmiş sürümleridir.
 - [Proje raporu (PDF)](docs/Otel_Proje_Raporu.pdf) · 3NF açıklaması ve indeksli/indekssiz sorgu karşılaştırması
 - [ER diyagramı (PDF)](docs/Otel_ER_Diyagrami.pdf) · Tablolar ve ilişkiler
 
@@ -147,7 +120,7 @@ Güncelleme eski açık rezervasyonlarda gecelik fiyat yoksa mevcut tarifeyi kul
 
 Ana menüden Misafir, Resepsiyon veya Yönetici girişini seçin. Arayüz Spring Boot tarafından sunulur. Ayrı bir ön yüz sunucusu gerekmez.
 
-- Misafir oda kartlarında temel fiyatı görür. Rezervasyon anında gecelik ücretler sezon kurallarına göre hesaplanır ve saklanır.
+- Misafir oda kartlarında temel fiyatı görür. Gerçek ücret, konaklamanın tarihleri ve sezon kurallarıyla hesaplanır.
 - Resepsiyon, ek kişiyi önce Yeni rezervasyon bölümünde misafir olarak kaydedebilir. Rezervasyon misafirleri bölümünde ana misafir dahil toplam kişi sınırı uygulanır. Oda geçmişinde ayrı bir oda kaydı bulunmayan konaklamalar “Rezervasyon” olarak işaretlenir.
 - Yönetici aylık raporda “Ayın ödemelerini incele” ile aynı aya geçer. Örnek veriyle Ocak 2027 için 200 ödeme ve 800.000 TL beklenir. 101 numaralı oda ve nakit seçimi 10 ödeme ve 30.000 TL verir.
 - Yönetici geçmişe oda ve temizlik kaydı ekleyebilir. Odayı hazır duruma geçirmek için resepsiyondaki Oda durumları işlemini kullanın. Geçmişe oda kaydı eklemek doluluk raporunu etkileyebilir.
