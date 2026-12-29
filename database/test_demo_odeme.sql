@@ -34,7 +34,9 @@ BEGIN
            OR (SELECT iade FROM demo_odeme WHERE rezervasyonid = rez_id) <> GREATEST(-fark, 0) THEN
             RAISE EXCEPTION 'Bakiye hatası, beklenen fark %', fark;
         END IF;
-        UPDATE rezervasyon SET durum = 'Tamamlandi' WHERE rezervasyonid = rez_id;
+        IF (SELECT durum FROM rezervasyon WHERE rezervasyonid = rez_id) IS DISTINCT FROM 'Tamamlandi' THEN
+            RAISE EXCEPTION 'Çıkış sonrası rezervasyon kapanmadı.';
+        END IF;
         UPDATE oda SET durum = 'Bos' WHERE odaid = oda_id;
     END LOOP;
 

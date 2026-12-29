@@ -177,8 +177,12 @@ public class MisafirPortalService {
                     WHERE m.kullaniciid = ? AND o.durum <> 'Bakimda' AND t.kapasite >= ?
                     RETURNING rezervasyonid
                     """, Integer.class, istek.giris(), istek.cikis(), istek.kisiSayisi(),
-                    online, online ? ozet.toplam() : null, istek.odaNumarasi(), kullaniciId, istek.kisiSayisi());
+                    online, ozet.toplam(), istek.odaNumarasi(), kullaniciId, istek.kisiSayisi());
         } catch (DataAccessException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException fiyat
+                    && "P0001".equals(fiyat.getSQLState()) && fiyat.getMessage().contains("Fiyat değişti")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Fiyat değişti. Lütfen özeti yeniden açın.");
+            }
             if (ex.getMostSpecificCause() instanceof SQLException sql
                     && ("23P01".equals(sql.getSQLState())
                         || ("P0001".equals(sql.getSQLState())

@@ -1505,6 +1505,54 @@
           "response": []
         },
         {
+          "name": "İki kişilik odada kapasite aşımı reddedilir",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/misafir/rezervasyonlar",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{misafirToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odaNumarasi\": {{odaNo}},\n  \"giris\": \"{{bugun}}\",\n  \"cikis\": \"{{yarin}}\",\n  \"kisiSayisi\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "Misafir rezervasyon oluşturur",
           "request": {
             "method": "POST",
@@ -4769,6 +4817,42 @@
           "response": []
         },
         {
+          "name": "Ödeme bekleyen oda girişte listelenmez",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/islemler/gunluk-hareketlilik",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{resepsiyonToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ödeme bekleyen oda girişte listelenmez\", () => { const rows=pm.response.json(); pm.expect(rows.some(r=>r.odanumarasi===Number(pm.variables.get(\"odaNo\")))).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "Başka misafir ödemeyi onaylayamaz",
           "request": {
             "method": "POST",
@@ -5281,6 +5365,91 @@
           "response": []
         },
         {
+          "name": "Ödenen oda giriş listesinde",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/islemler/gunluk-hareketlilik",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{resepsiyonToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ödenen oda giriş listesinde\", () => { const rows=pm.response.json(); pm.expect(rows.some(r=>r.odanumarasi===Number(pm.variables.get(\"odaNo\")))).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Demo oda tipi fiyatını güncelle · 180",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/oda-tipleri/{{tipId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{yoneticiToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipadi\": \"PM-{{kosu}}\",\n  \"kapasite\": 2,\n  \"temelfiyat\": 180\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Demo oda tipi fiyatını güncelle · 180\", () => { pm.expect(pm.response.json().temelfiyat).to.eql(180); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "Aynı ödeme ikinci kez alınamaz · tam",
           "request": {
             "method": "POST",
@@ -5384,6 +5553,42 @@
           "response": []
         },
         {
+          "name": "Giriş ikinci kez listelenmez",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/islemler/gunluk-hareketlilik",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{resepsiyonToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giriş ikinci kez listelenmez\", () => { const rows=pm.response.json(); pm.expect(rows.some(r=>r.odanumarasi===Number(pm.variables.get(\"odaNo\")))).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "Online ödeme bakiyeden düştü · tam",
           "request": {
             "method": "GET",
@@ -5474,6 +5679,127 @@
                   "        pm.expect(d).to.include({durum:\"CikisYapildi\",kalan:0,toplam:100}); pm.expect(d.odemeler).to.have.lengthOf(1);",
                   "    });",
                   "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Çıkış sonrası rezervasyon tamamlandı",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/misafir/rezervasyonlar/{{tamId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{misafirToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Çıkış sonrası rezervasyon tamamlandı\", () => { pm.expect(pm.response.json().durum).to.eql(\"Tamamlandi\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Çıkış sonrası günlük listeden düştü",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/islemler/gunluk-hareketlilik",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{resepsiyonToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Çıkış sonrası günlük listeden düştü\", () => { const rows=pm.response.json(); pm.expect(rows.some(r=>r.odanumarasi===Number(pm.variables.get(\"odaNo\")))).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Demo oda tipi fiyatını güncelle · 100",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/oda-tipleri/{{tipId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{yoneticiToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipadi\": \"PM-{{kosu}}\",\n  \"kapasite\": 2,\n  \"temelfiyat\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Demo oda tipi fiyatını güncelle · 100\", () => { pm.expect(pm.response.json().temelfiyat).to.eql(100); });"
                 ]
               }
             }

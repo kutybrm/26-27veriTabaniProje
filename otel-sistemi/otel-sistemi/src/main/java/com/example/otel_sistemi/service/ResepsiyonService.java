@@ -46,8 +46,9 @@ public class ResepsiyonService {
                 JOIN public.oda o ON o.odaid = r.odaid
                 JOIN public.misafir m ON m.misafirid = r.misafirid
                 LEFT JOIN public.konaklama k ON k.rezervasyonid = r.rezervasyonid
-                WHERE (r.giristarihi = ? OR r.cikistarihi = ?)
-                  AND r.odemesonu IS NULL AND r.durum NOT IN ('IptalEdildi', 'NoShow')
+                WHERE ((r.giristarihi = ? AND k.konaklamaid IS NULL)
+                    OR (r.cikistarihi = ? AND k.durum = 'Aktif'))
+                  AND r.odemesonu IS NULL AND r.durum IN ('Beklemede', 'Onaylandi')
                 ORDER BY o.odanumarasi, r.rezervasyonid
                 """, (rs, row) -> new Hareket(rs.getInt("rezervasyonid"),
                 rs.getObject("konaklamaid", Integer.class), rs.getInt("odanumarasi"),
@@ -254,11 +255,6 @@ public class ResepsiyonService {
             }
             throw ex;
         }
-        jdbc.update("""
-                UPDATE public.rezervasyon r SET durum = 'Tamamlandi'
-                FROM public.konaklama k
-                WHERE r.rezervasyonid = k.rezervasyonid AND k.konaklamaid = ?
-                """, konaklamaId);
         return hesap(konaklamaId);
     }
 
